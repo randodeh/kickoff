@@ -181,6 +181,74 @@
   .sqs i.on { background: var(--gold); box-shadow: 0 0 6px var(--gold); }
   .rows { font-family: var(--cond); font-weight: 700; color: var(--cream); font-variant-numeric: tabular-nums; }
 
+  /* ---------- the crowd game ---------- */
+  .vs .qrbox { position: absolute; right: 18px; bottom: 44px; background: #fff; padding: 8px; text-align: center; box-shadow: 0 0 0 3px var(--gold), 0 10px 40px rgba(0,0,0,.6); }
+  .vs .qrbox img { display: block; width: 168px; height: 168px; image-rendering: pixelated; }
+  .vs .qrbox b { display: block; font-family: var(--cond); color: #1a0f33; font-size: 20px; letter-spacing: .08em; margin-top: 4px; }
+  .vs .scan { position: absolute; left: 0; right: 0; top: 16px; text-align: center; font-family: var(--cond); font-weight: 700; font-size: 22px; letter-spacing: .3em; color: #fff; text-shadow: 0 2px 10px #000; }
+  .predbar { position: absolute; left: 50%; bottom: 14px; transform: translate(-50%, 20px); width: min(640px, 86%); opacity: 0; transition: all .4s; pointer-events: none; z-index: 3; }
+  .predbar.on { opacity: 1; transform: translate(-50%, 0); }
+  .predbar .q { display: flex; justify-content: space-between; align-items: center; background: rgba(7,11,18,.92); padding: 6px 14px; font-family: var(--cond); font-weight: 700; font-size: 22px; text-transform: uppercase; letter-spacing: .04em; border-top: 2px solid var(--gold); }
+  .predbar .q .k { color: var(--gold); font-size: 14px; letter-spacing: .16em; margin-right: 10px; }
+  .predbar .q .tm { color: var(--cream); font-variant-numeric: tabular-nums; }
+  .predbar .sp { display: flex; height: 34px; font-family: var(--cond); font-weight: 700; font-size: 20px; }
+  .predbar .sp div { display: flex; align-items: center; padding: 0 12px; transition: flex-grow .8s; white-space: nowrap; overflow: hidden; min-width: 0; }
+  .predbar .sp .y { background: var(--good); } .predbar .sp .n { background: var(--critical); justify-content: flex-end; }
+  .rain { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; }
+  .rain span { position: absolute; bottom: -40px; font-size: 34px; animation: rise 2.6s ease-out forwards; }
+  @keyframes rise { to { transform: translateY(-560px) scale(1.4); opacity: 0; } }
+  .rxwin { position: absolute; left: 12px; bottom: 14px; background: var(--gold); color: #1a0f33; font-family: var(--cond); font-weight: 700; font-size: 20px; letter-spacing: .08em; text-transform: uppercase; padding: 6px 16px; clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); opacity: 0; transition: opacity .3s; z-index: 3; animation: throb .8s ease-in-out infinite; }
+  .rxwin.on { opacity: 1; }
+  @keyframes throb { 50% { filter: brightness(1.25); } }
+  .stamp { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; z-index: 4; opacity: 0; }
+  .stamp.on { animation: stamp 4.6s ease-out forwards; }
+  @keyframes stamp { 0% { opacity: 0; transform: scale(2.4); } 10% { opacity: 1; transform: scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: scale(.95); } }
+  .stamp .e { font-size: 190px; line-height: 1; filter: drop-shadow(0 10px 40px rgba(0,0,0,.7)); }
+  .stamp .t { margin-top: 6px; font-family: var(--cond); font-weight: 700; font-size: 26px; letter-spacing: .06em; text-transform: uppercase; background: rgba(7,11,18,.9); padding: 6px 22px; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
+  .stamp .t b { color: var(--gold); }
+  .stamp .row2 { display: flex; gap: 12px; margin-top: 8px; font-family: var(--cond); font-weight: 700; font-size: 20px; background: rgba(7,11,18,.8); padding: 4px 14px; }
+
+  .crowd { display: grid; grid-template-columns: 250px minmax(0, 1fr) 300px; gap: 12px; margin: 14px 20px; align-items: stretch; }
+  @media (max-width: 1100px) { .crowd { grid-template-columns: 1fr; } }
+  .join { display: grid; grid-template-columns: 110px 1fr; gap: 12px; align-items: center; }
+  .join img { width: 110px; height: 110px; background: #fff; padding: 5px; image-rendering: pixelated; }
+  .join .n { font-family: var(--cond); font-weight: 700; font-size: 44px; line-height: 1; color: var(--cream); font-variant-numeric: tabular-nums; }
+  .join .l { font-family: var(--cond); font-size: 14px; letter-spacing: .12em; color: var(--text-2); text-transform: uppercase; }
+  .join .u { font-family: var(--cond); font-size: 13px; color: var(--gold); letter-spacing: .04em; margin-top: 4px; word-break: break-all; }
+  .standbtn { width: 100%; margin-top: 10px; }
+  .noise { margin-top: 12px; }
+  .noise .bars { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; height: 16px; margin-top: 4px; }
+  .noise .bars i { background: #2c2350; transition: background .4s; }
+  .noise .bars i.on:nth-child(1), .noise .bars i.on:nth-child(2) { background: var(--good); }
+  .noise .bars i.on:nth-child(3), .noise .bars i.on:nth-child(4) { background: var(--warning); }
+  .noise .bars i.on:nth-child(5) { background: var(--critical); box-shadow: 0 0 14px var(--critical); }
+  .vote .picks { margin-top: 6px; }
+  .pick .crowdbar { height: 6px; background: #2c2350; margin: 6px 10px 0; } .pick .crowdbar div { height: 100%; background: var(--cream); transition: width .6s; }
+  .pick .two { display: grid; grid-template-columns: 1fr 1fr; margin-top: 6px; font-family: var(--cond); font-weight: 700; }
+  .pick .two span { font-size: 26px; line-height: 1; } .pick .two small { display: block; font-size: 10px; letter-spacing: .12em; color: var(--text-2); }
+  .pick .two .c span { color: var(--cream); } .pick .two .mch span { color: var(--gold); }
+  .pick.crowdpick { border-top-color: var(--cream); } .pick.machinepick { box-shadow: 0 0 0 2px var(--gold); }
+  .pick.manager::after { content: 'MANAGER'; position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); background: var(--good); color: #fff; font-family: var(--cond); font-weight: 700; font-size: 12px; letter-spacing: .1em; padding: 2px 8px; }
+  .verdict { margin-top: 8px; font-family: var(--cond); font-weight: 700; font-size: 18px; text-transform: uppercase; letter-spacing: .04em; color: var(--cream); }
+  .lb { list-style: none; margin: 0; padding: 0; }
+  .lb li { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: center; padding: 6px 8px; margin-bottom: 3px; background: linear-gradient(90deg, var(--panel-2), var(--panel)); font-family: var(--cond); font-weight: 700; font-size: 18px; text-transform: uppercase; animation: slidein .35s ease-out; }
+  .lb li .r { color: var(--gold); } .lb li .p { color: var(--cream); font-variant-numeric: tabular-nums; }
+  .lb li:first-child { box-shadow: inset 3px 0 0 var(--gold); }
+  .rw { display: flex; gap: 6px; margin-top: 10px; }
+  .rw div { flex: 1; text-align: center; background: var(--panel-2); padding: 6px 2px; font-family: var(--cond); font-size: 12px; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; }
+  .rw div b { display: block; font-size: 22px; } .rw div em { font-style: normal; color: var(--gold); display: block; font-weight: 700; }
+  .chsrc { font-size: 11px; color: #6a5f8a; margin-top: 8px; letter-spacing: .04em; }
+
+  /* stadium screen mode (/screen): just the show */
+  body.screen .engine, body.screen .controls, body.screen .rounds, body.screen .crowd, body.screen details.more, body.screen .whybtn, body.screen .cards { display: none !important; }
+  body.screen .stage { grid-template-columns: 1fr; padding: 0 3vw; }
+  body.screen .top { grid-template-columns: 1fr auto 1fr; }
+  body.screen .rain span { font-size: 54px !important; }
+  .cornerqr { display: none; }
+  body.screen .cornerqr { display: block; position: fixed; right: 18px; bottom: 18px; background: #fff; padding: 6px; text-align: center; z-index: 10; box-shadow: 0 0 0 3px var(--gold); }
+  body.screen .cornerqr img { width: 130px; height: 130px; display: block; image-rendering: pixelated; }
+  body.screen .cornerqr b { font-family: var(--cond); color: #1a0f33; font-size: 15px; letter-spacing: .08em; }
+
   /* details */
   details.more { margin: 0 20px 20px; background: var(--panel); border: 1px solid var(--border); padding: 10px 14px; }
   details.more summary { cursor: pointer; color: var(--text-2); font-family: var(--cond); font-size: 14px; text-transform: uppercase; letter-spacing: .1em; }
@@ -241,7 +309,11 @@
     </svg>
     <div class="banner" id="banner"><div class="a">Fulham outnumbered in midfield</div><div class="b"><span class="h" id="bnH">2</span><span style="font-size:18px;color:var(--text-2)">vs</span><span class="w" id="bnW">4</span></div></div>
     <div class="feedk" id="killfeed"></div>
-    <div class="vs on" id="vs"><div class="t h">Fulham</div><div class="x">VS</div><div class="t a">Thames<br>Athletic</div><div class="meta">Matchday · Craven Cottage · press play</div></div>
+    <div class="rain" id="rain"></div>
+    <div class="predbar" id="predbar"><div class="q"><span><span class="k">🔮 Predict</span><span id="pbQ"></span></span><span class="tm" id="pbT"></span></div><div class="sp"><div class="y" id="pbY">YES</div><div class="n" id="pbN">NO</div></div></div>
+    <div class="rxwin" id="rxwin"></div>
+    <div class="stamp" id="stamp"><div class="e" id="stE"></div><div class="t" id="stT"></div><div class="row2" id="stR"></div></div>
+    <div class="vs on" id="vs"><div class="scan">📱 Scan to play · predict · react · make the call</div><div class="t h">Fulham</div><div class="x">VS</div><div class="t a">Thames<br>Athletic</div><div class="qrbox"><img id="qrBig" alt="QR code to join"><b>SCAN TO PLAY</b></div><div class="meta">Matchday · Craven Cottage · <span id="vsFans">0</span> fans in</div></div>
     <div class="overlay" id="overlay"><div class="big" id="ovBig"></div><div class="small" id="ovSmall"></div></div>
   </div>
   <div class="cards away" id="cardsAway"></div>
@@ -258,19 +330,22 @@
   <div class="strip" id="strip"></div>
 </div>
 
-<div class="bottom">
+<div class="crowd">
   <section class="frame">
-    <h2>Make the call · pick your sub</h2>
-    <button class="go" id="callBtn">Simulate the subs</button>
-    <div id="callOut"></div>
+    <h2>📱 Join the crowd</h2>
+    <div class="join"><img id="qrSmall" alt="QR code to join"><div><div class="n" id="fansN">0</div><div class="l">fans playing</div><div class="u" id="joinUrl"></div></div></div>
+    <div class="noise"><div class="l cond" style="font-size:13px;color:var(--text-2);letter-spacing:.12em;display:flex;justify-content:space-between"><span>Cottage noise</span><span id="noiseN">0 / 10s</span></div><div class="bars" id="noiseBars"><i></i><i></i><i></i><i></i><i></i></div></div>
+    <button class="go standbtn" id="standBtn">🏟 Fill the stand · 24,000 fans</button>
+    <div class="chsrc" id="crowdSrc"></div>
+  </section>
+  <section class="frame vote">
+    <h2>🔁 Make the call · Crowd vs Modal vs Manager</h2>
+    <div id="voteOut"><div class="sub" style="margin-top:6px">Opens when Fulham start to tire. Fans vote on their phones while Modal Sandboxes simulate every option.</div><button class="go" id="callBtn" style="margin-top:10px">Simulate the subs now</button></div>
   </section>
   <section class="frame">
-    <h2>Ask the Moment Machine</h2>
-    <form id="askForm" style="display:flex;gap:6px">
-      <input type="text" id="q" placeholder="Why are we losing the midfield?" autocomplete="off" style="flex:1;min-width:0">
-      <button type="submit" class="go">Ask</button>
-    </form>
-    <div class="answer" id="answer"></div>
+    <h2>🏆 Leaderboard</h2>
+    <ol class="lb" id="lb"><li style="opacity:.5"><span class="r">–</span><span>Scan to get on here</span><span class="p"></span></li></ol>
+    <div class="rw"><div><b>☕</b><em>100</em>Half-time drink</div><div><b>👕</b><em>250</em>10% off shop</div><div><b>🎟️</b><em>500</em>£5 off ticket</div></div>
   </section>
 </div>
 
@@ -282,8 +357,11 @@
   </div>
 </details>
 
+<div class="cornerqr"><img id="qrCorner" alt="QR code to join"><b>SCAN TO PLAY</b></div>
+<script src="/vendor/qrcode.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
+if (location.pathname === '/screen' || new URLSearchParams(location.search).has('screen')) document.body.classList.add('screen');
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const last = (n) => (n || '').split(' ').slice(-1)[0];
 let state = { events: [], stats: null, clock: null, moments: [], rounds: null, seenCalls: new Set() };
@@ -493,7 +571,7 @@ const es = new EventSource('/api/stream');
 es.addEventListener('sync', (m) => {
   const d = JSON.parse(m.data);
   state.events = d.events; state.stats = d.stats; state.moments = d.moments || []; state.rounds = null; state.seenCalls = new Set();
-  $('killfeed').innerHTML = ''; $('callOut').innerHTML = '';
+  $('killfeed').innerHTML = ''; $('voteOut').innerHTML = VOTE_IDLE; $('voteOut').dataset.html = ''; $('callBtn').onclick = simulateNow;
   renderClock(d.clock); renderPitch(); renderCards(); renderMoment(); renderRounds(); renderDetails();
 });
 es.addEventListener('event', (m) => { const e = JSON.parse(m.data); state.events.push(e); onLiveEvent(e); });
@@ -535,29 +613,99 @@ $('seek').oninput = () => (seeking = true);
 $('seek').onchange = (e) => { seeking = false; control('seek', e.target.value); };
 
 // ---------------- make the call: chance Fulham avoid defeat, one bar per option
-$('callBtn').onclick = async () => {
-  $('callBtn').disabled = true; $('callOut').innerHTML = '<div class="thinking on" style="margin-top:8px">SIMULATING EACH OPTION IN ITS OWN MODAL SANDBOX</div>';
+const VOTE_IDLE = $('voteOut').innerHTML;
+async function simulateNow() {
+  $('voteOut').innerHTML = '<div class="thinking on" style="margin-top:8px">SIMULATING EACH OPTION IN ITS OWN MODAL SANDBOX</div>';
   try {
     const d = await (await fetch('/api/whatif', { method: 'POST' })).json();
     if (d.error) throw new Error(d.error);
     const rs = d.results.filter((r) => !r.error).map((r) => ({ ...r, ok: r.win + r.draw }));
     const best = rs.slice(1).sort((a, b) => b.ok - a.ok)[0];
-    $('callOut').innerHTML = `<div class="sub" style="margin:8px 0 0">Chance Fulham don't lose · ${d.remaining_minutes} min left</div><div class="picks">` +
+    $('voteOut').innerHTML = `<div class="sub" style="margin:8px 0 0">Chance Fulham don't lose · ${d.remaining_minutes} min left</div><div class="picks">` +
       rs.map((r) => `<div class="pick ${r === best && r.ok > rs[0].ok ? 'best' : ''}">${r.on_id ? `<img src="/faces/${r.on_id}.jpg" alt="" onerror="this.style.visibility='hidden'">` : '<div class="ph">No change</div>'}<div class="pct">${Math.round(r.ok * 100)}%</div><div class="lbl">${esc(r.on ? last(r.on) : 'Stay')}</div><div class="off">${r.off ? `on for ${esc(last(r.off))}` : 'keep the XI'}</div></div>`).join('') + '</div>' +
       `<div class="src">${d.source === 'modal-sandboxes' ? `${rs.length} Modal Sandboxes · 20,000 simulations each` : 'local simulation'}</div>`;
-  } catch (err) { $('callOut').innerHTML = `<div class="sub">Simulation failed: ${esc(err.message)}</div>`; }
-  $('callBtn').disabled = false;
-};
+  } catch (err) { $('voteOut').innerHTML = `<div class="sub">Simulation failed: ${esc(err.message)}</div>`; }
+}
+$('callBtn').onclick = simulateNow;
 
-// ---------------- ask
-$('askForm').onsubmit = async (e) => {
-  e.preventDefault();
-  const question = $('q').value.trim(); if (!question) return;
-  $('answer').textContent = '…';
-  try {
-    const d = await (await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question }) })).json();
-    $('answer').textContent = d.answer || d.error || 'No answer.';
-  } catch (err) { $('answer').textContent = 'Request failed: ' + err.message; }
+// ---------------- the crowd game
+const PLAY_URL = location.origin + '/play';
+(function qr() {
+  try { const q = qrcode(0, 'M'); q.addData(PLAY_URL); q.make(); const src = q.createDataURL(6, 2); $('qrBig').src = src; $('qrSmall').src = src; $('qrCorner').src = src; } catch (e) { console.error(e); }
+  $('joinUrl').textContent = PLAY_URL.replace(/^https?:\/\//, '');
+})();
+const RAIN_MAX = 40;
+function rain(emoji) {
+  if ($('rain').childElementCount > RAIN_MAX) return;
+  const el = document.createElement('span');
+  el.textContent = emoji; el.style.left = (4 + Math.random() * 92) + '%'; el.style.animationDuration = (2 + Math.random() * 1.4) + 's'; el.style.fontSize = (26 + Math.random() * 22) + 'px';
+  $('rain').appendChild(el); setTimeout(() => el.remove(), 3500);
+}
+es.addEventListener('react', (m) => rain(JSON.parse(m.data).emoji));
+es.addEventListener('reaction-open', (m) => { const d = JSON.parse(m.data); $('rxwin').textContent = `📱 React now · ${d.label}`; $('rxwin').classList.add('on'); });
+es.addEventListener('reaction-result', (m) => {
+  const d = JSON.parse(m.data);
+  $('rxwin').classList.remove('on');
+  if (!d.emoji || !d.total) return;
+  $('stE').textContent = d.emoji;
+  $('stT').innerHTML = `${esc(d.label)} · <b>${d.pct}%</b> of ${d.total.toLocaleString('en-GB')} fans`;
+  $('stR').innerHTML = Object.entries(d.counts).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([e, n]) => `<span>${e} ${Math.round((100 * n) / d.total)}%</span>`).join('') + (d.source === 'clickhouse' ? `<span style="color:var(--text-2);font-size:13px;align-self:center">ClickHouse · ${d.ms} ms</span>` : '');
+  const st = $('stamp'); st.classList.remove('on'); void st.offsetWidth; st.classList.add('on');
+});
+es.addEventListener('prediction-resolved', (m) => {
+  const d = JSON.parse(m.data);
+  overlay(d.outcome === 'yes' ? 'Called it' : 'Held on', `${(d.winners || 0).toLocaleString('en-GB')} fans predicted it · +100 each`, '#e9c46a', 4500);
+});
+es.addEventListener('poll-resolved', (m) => {
+  const d = JSON.parse(m.data);
+  overlay('Manager decides', `${d.manager} · ${(d.winners || 0).toLocaleString('en-GB')} fans called it · +150`, '#e9c46a', 5000);
+});
+es.addEventListener('whatif', (m) => { state.machine = JSON.parse(m.data); });
+
+let lastLevel = 0;
+es.addEventListener('crowd', (m) => {
+  const c = JSON.parse(m.data); state.crowd = c;
+  $('fansN').textContent = c.fans.toLocaleString('en-GB'); $('vsFans').textContent = c.fans.toLocaleString('en-GB');
+  $('noiseN').textContent = `${c.noise.toLocaleString('en-GB')} taps / 10s`;
+  [...$('noiseBars').children].forEach((b, k) => b.classList.toggle('on', k < c.level));
+  if (c.level >= 3) for (let k = 0; k < c.level * 2; k++) setTimeout(() => rain(['🔥', '👏', '😱', '😂', '😤', '😢'][Math.floor(Math.random() * 6)]), k * 120);
+  $('standBtn').disabled = c.stand_filled; if (c.stand_filled) $('standBtn').textContent = '🏟 Stand is full';
+  $('crowdSrc').textContent = c.source === 'clickhouse' ? `every tap is a row in ClickHouse · live tallies in ${c.ms} ms` : 'ClickHouse off · counting in memory';
+  // leaderboard
+  $('lb').innerHTML = c.leaderboard.length ? c.leaderboard.map((r, k) => `<li><span class="r">${k + 1}</span><span>${esc(r.fan)}</span><span class="p">${r.points}</span></li>`).join('') : '<li style="opacity:.5"><span class="r">–</span><span>Scan to get on here</span><span class="p"></span></li>';
+  // prediction bar
+  const p = c.prediction;
+  if (p && p.status !== 'resolved') {
+    const tot = p.yes + p.no;
+    $('predbar').classList.add('on');
+    $('pbQ').textContent = p.question;
+    $('pbT').textContent = p.status === 'open' ? `${p.closes_in}s` : 'LOCKED';
+    $('pbY').style.flexGrow = p.yes || 1; $('pbN').style.flexGrow = p.no || 1;
+    $('pbY').textContent = `YES ${tot ? Math.round((100 * p.yes) / tot) : 0}% · ${p.yes.toLocaleString('en-GB')}`;
+    $('pbN').textContent = `${p.no.toLocaleString('en-GB')} · ${tot ? Math.round((100 * p.no) / tot) : 0}% NO`;
+  } else $('predbar').classList.remove('on');
+  renderVote(c.poll);
+});
+function renderVote(po) {
+  if (!po) return;
+  const total = po.options.reduce((a, o) => a + o.votes, 0);
+  const crowdTop = total ? [...po.options].sort((a, b) => b.votes - a.votes)[0].key : null;
+  const withM = po.options.filter((o) => o.machine != null);
+  const machineTop = withM.length ? [...withM].sort((a, b) => b.machine - a.machine)[0].key : null;
+  const managerKey = po.status === 'resolved' ? po.winner : null;
+  const html = `<div class="sub" style="margin:4px 0 0;display:flex;justify-content:space-between"><span>📱 Crowd vote · 🎲 ${po.machine_source === 'modal-sandboxes' ? `${po.options.length} Modal Sandboxes × 20,000 sims` : 'simulator'} · chance Fulham don't lose</span><span class="cond" style="color:var(--cream)">${po.status === 'open' ? `${po.closes_in}s left` : po.status === 'locked' ? 'Votes locked' : ''}</span></div>
+    <div class="picks">${po.options.map((o) => {
+      const pct = total ? Math.round((100 * o.votes) / total) : 0;
+      return `<div class="pick ${o.key === crowdTop ? 'crowdpick' : ''} ${o.key === machineTop ? 'machinepick' : ''} ${managerKey && o.key === managerKey ? 'manager' : ''}">${o.on_id ? `<img src="/faces/${esc(o.on_id)}.jpg" alt="" onerror="this.style.visibility='hidden'">` : '<div class="ph">No change</div>'}<div class="lbl">${esc(o.on ? last(o.on) : 'Stay')}</div><div class="off">${o.off ? `for ${esc(last(o.off))}` : 'keep the XI'}</div>
+        <div class="two"><div class="c"><span>${pct}%</span><small>Crowd</small></div><div class="mch"><span>${o.machine == null ? '…' : o.machine + '%'}</span><small>Modal</small></div></div><div class="crowdbar"><div style="width:${pct}%"></div></div></div>`;
+    }).join('')}</div>
+    <div class="verdict">${po.status === 'resolved' ? (po.winner ? `Manager: ${esc(po.manager)} · crowd ${po.winner === crowdTop ? 'agreed ✓' : 'disagreed ✗'} · Modal ${po.winner === machineTop ? 'agreed ✓' : 'disagreed ✗'}` : `Manager: ${esc(po.manager)}`) : `${total.toLocaleString('en-GB')} votes · vote on your phone`}</div>`;
+  if ($('voteOut').dataset.html !== html) { $('voteOut').innerHTML = html; $('voteOut').dataset.html = html; }
+}
+$('standBtn').onclick = async () => {
+  $('standBtn').disabled = true; $('standBtn').textContent = '🏟 Filling…';
+  try { const d = await (await fetch('/api/stand', { method: 'POST' })).json(); if (d.error) throw new Error(d.error); overlay('Stand full', `${d.fans.toLocaleString('en-GB')} fans · ${d.rows.toLocaleString('en-GB')} rows into ClickHouse · ${(d.ms / 1000).toFixed(1)} s`, '#e9c46a', 4500); }
+  catch (e) { $('standBtn').disabled = false; $('standBtn').textContent = '🏟 Fill the stand · ' + e.message; }
 };
 </script>
 </body>

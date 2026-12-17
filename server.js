@@ -9,6 +9,7 @@ const m = require('./lib/match');
 const ch = require('./lib/clickhouse');
 const moments = require('./lib/moments');
 const engine = require('./lib/engine');
+const fans = require('./lib/fans');
 
 const PORT = Number(process.env.PORT || 3000);
 
@@ -25,6 +26,35 @@ let chRows = 0;
 engine.on('ingest', (n) => { chRows += n; });
 engine.on('ingest-reset', () => { chRows = 0; });
 engine.on('engine', (e) => broadcast('engine', e));
+fans.setBroadcast(broadcast);
+
+// ---------- the crowd game: predictions open on warnings, the sub poll opens when Fulham tire ----------
+let pollBusy = false;
+async function maybeOpenPoll() {
+  if (pollBusy || fans.hasPoll() || replay.t < 69 * 60 || replay.t >= 79 * 60) return;
+  const sc = moments.scenarios(replay.t);
+  if (sc.length < 2) return;
+  pollBusy = true;
+  const myEpoch = epoch;
+  try {
+    if (!fans.openPoll(replay.t, sc)) return;
+    const r = await moments.whatIf(replay.t); // the machine's answer, from Modal Sandboxes
+    if (myEpoch === epoch) { fans.setMachine(r); broadcast('whatif', r); }
+  } catch (e) { console.error('[poll]', e.message); }
+  finally { pollBusy = false; }
+}
+let crowdBusy = false, lastCrowd = null, lastCrowdAt = 0, phonesAt = 0;
+async function refreshCrowd() {
+  if (crowdBusy) return;
+  crowdBusy = true;
+  try {
+    lastCrowd = { ...(await fans.crowd()), clock: m.clockAt(replay.t), score: m.scoreAt(replay.t), status: m.statusAt(replay.t) };
+    lastCrowdAt = Date.now();
+    broadcast('crowd', lastCrowd);
+  } catch (e) { console.error('[crowd]', e.message); }
+  crowdBusy = false;
+}
+setInterval(() => { if (clients.size || Date.now() - phonesAt < 5000) refreshCrowd(); }, 1000);
 
 function clockPayload() {
   return { ch_rows: chRows, ch_on: ch.enabled(), t: replay.t, clock: m.clockAt(replay.t), status: m.statusAt(replay.t), score: m.scoreAt(replay.t), running: replay.running, speed: replay.speed, total: m.TOTAL_SECONDS };
@@ -61,7 +91,10 @@ async function runMoment() {
   broadcast('thinking', { clock: m.clockAt(t), trigger });
   try {
     const mo = await moments.generateMoment(t, trigger);
-    if (myEpoch === epoch) { momentLog.push(mo); broadcast('moment', mo); ch.onMoment(mo); pushRounds(); }
+    if (myEpoch === epoch) {
+      momentLog.push(mo); broadcast('moment', mo); ch.onMoment(mo); pushRounds();
+      if (['warning', 'danger'].includes(mo.card?.alert)) fans.openPrediction(replay.t, mo.card.headline);
+    }
   } catch (e) { console.error('[moment]', e); }
   busy = false;
   if (pending) runMoment();
@@ -93,6 +126,7 @@ function syncPayload() { return { clock: clockPayload(), events: m.eventsUntil(r
 function jumped() {
   epoch++; momentLog.length = 0; pending = null; lastMomentT = replay.t; lastRounds = null;
   ch.resync(replay.t);
+  fans.reset();
   broadcast('sync', syncPayload());
   pushRounds();
   if (replay.t > 0) triggerMoment(`Fan joined the live feed at ${m.clockAt(replay.t)}`);
@@ -106,6 +140,8 @@ setInterval(() => {
   const fresh = m.data.events.filter((e) => e.t > from && e.t <= replay.t);
   for (const e of fresh) broadcast('event', e);
   ch.onEvents(fresh);
+  fans.tick(replay.t, fresh);
+  maybeOpenPoll();
   broadcast('clock', clockPayload());
   const fromMin = Math.floor(from / 60), toMin = Math.floor(replay.t / 60);
   if (fromMin !== toMin) { broadcast('stats', statsPayload()); ch.onMinutes(fromMin, toMin); pushRounds(); }
@@ -118,7 +154,7 @@ setInterval(() => {
 setInterval(() => { for (const c of clients) c.write(': ping\n\n'); }, 15000);
 
 // ---------- http ----------
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg' };
 function json(res, code, obj) { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); }
 function readBody(req) {
   return new Promise((resolve) => {
@@ -170,17 +206,36 @@ const server = http.createServer(async (req, res) => {
     try { return json(res, 200, await moments.whatIf(replay.t)); }
     catch (e) { return json(res, 500, { error: e.message }); }
   }
+  // ---- the crowd (phones) ----
+  if (p === '/play') return serveStatic(res, 'play.html');
+  if (p === '/screen') return serveStatic(res, 'index.html'); // stadium big-screen mode
+  if (p === '/api/fan/join' && req.method === 'POST') { const b = await readBody(req); return json(res, 200, fans.join(b.name, replay.t)); }
+  if (p === '/api/fan/react' && req.method === 'POST') { const b = await readBody(req); return json(res, 200, fans.react(b.fan, b.emoji, replay.t)); }
+  if (p === '/api/fan/predict' && req.method === 'POST') { const b = await readBody(req); return json(res, 200, fans.predict(b.fan, b.id, b.choice, replay.t)); }
+  if (p === '/api/fan/vote' && req.method === 'POST') { const b = await readBody(req); return json(res, 200, fans.vote(b.fan, b.id, b.key, replay.t)); }
+  if (p === '/api/fan/me') return json(res, 200, fans.me(url.searchParams.get('fan')) || { error: 'unknown fan' });
+  if (p === '/api/crowd') { // phones poll this; served from the 1-second snapshot
+    phonesAt = Date.now();
+    if (!lastCrowd || Date.now() - lastCrowdAt > 3000) await refreshCrowd();
+    return json(res, 200, { ...lastCrowd, me: fans.me(url.searchParams.get('fan')) });
+  }
+  if (p === '/api/stand' && req.method === 'POST') { try { return json(res, 200, await fans.fillStand(replay.t)); } catch (e) { return json(res, 500, { error: e.message }); } }
+
   if (p === '/api/moment' && req.method === 'POST') { triggerMoment(`Fan asked for an update at ${m.clockAt(replay.t)}`); return json(res, 202, { ok: true }); }
 
-  // static
-  const file = path.join(__dirname, 'public', p === '/' ? 'index.html' : p);
-  if (!file.startsWith(path.join(__dirname, 'public'))) { res.writeHead(403); return res.end(); }
+  serveStatic(res, p === '/' ? 'index.html' : p);
+});
+
+function serveStatic(res, rel) {
+  const root = path.join(__dirname, 'public');
+  const file = path.join(root, decodeURIComponent(rel));
+  if (!file.startsWith(root)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, buf) => {
     if (err) { res.writeHead(404); return res.end('Not found'); }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
     res.end(buf);
   });
-});
+}
 
 server.listen(PORT, () => {
   console.log(`Moment Machine on http://localhost:${PORT}  (speed ${replay.speed}x)`);
@@ -189,4 +244,5 @@ server.listen(PORT, () => {
   console.log(`  What-if:    ${process.env.MODAL_WHATIF_URL ? 'Modal Sandboxes' : 'local fallback'}`);
   console.log(`  ClickHouse: ${ch.enabled() ? 'on' : 'off'}   Langfuse: ${require('./lib/langfuse').enabled() ? 'on' : 'off'}`);
   if (ch.enabled()) ch.resync(0);
+  console.log(`  Fans play at: http://localhost:${PORT}/play`);
 });

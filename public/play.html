@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0b0716">
+<title>Play · The Moment Machine</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --page: #0b0716; --panel: #150e29; --panel-2: #1f1640; --border: rgba(233,196,106,0.18);
+    --text: #f4efe2; --text-2: #9a90b8; --gold: #e9c46a; --cream: #f1e4c3; --home: #f4f1e8; --away: #e76624;
+    --good: #0aac23; --critical: #dc3c3d;
+    --cond: "Bahnschrift Condensed", "Bahnschrift", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; }
+  body { color: var(--text); background: radial-gradient(ellipse at 50% -10%, #2a1a5c 0%, #120b26 50%, var(--page) 85%) fixed; padding-bottom: 24px; }
+  .cond { font-family: var(--cond); text-transform: uppercase; letter-spacing: .05em; font-weight: 700; }
+  button { font: inherit; color: inherit; border: none; cursor: pointer; }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 0 14px; }
+
+  /* join */
+  #join { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; gap: 18px; text-align: center; }
+  #join h1 { font-family: var(--cond); font-size: 54px; line-height: .9; margin: 0; text-transform: uppercase; letter-spacing: .03em; }
+  #join h1 span { color: var(--gold); }
+  #join .tag { font-family: var(--cond); letter-spacing: .3em; color: var(--text-2); text-transform: uppercase; font-size: 14px; }
+  #join input { width: 100%; font-size: 22px; padding: 16px; border-radius: 6px; border: 2px solid var(--border); background: var(--panel); color: var(--text); text-align: center; font-family: var(--cond); text-transform: uppercase; letter-spacing: .06em; }
+  .big { width: 100%; padding: 18px; font-family: var(--cond); font-size: 26px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; background: var(--gold); color: #1a0f33; clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
+  .big:active { transform: scale(.97); }
+  .icons { font-size: 30px; letter-spacing: 10px; }
+
+  /* game */
+  #game[hidden], #join[hidden] { display: none; }
+  .bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: rgba(11,7,22,.92); backdrop-filter: blur(6px); border-bottom: 1px solid var(--border); }
+  .score { font-family: var(--cond); font-weight: 700; font-size: 22px; letter-spacing: .04em; }
+  .score .c { background: var(--gold); color: #1a0f33; padding: 1px 8px; margin-left: 6px; font-size: 18px; }
+  .pts { font-family: var(--cond); font-weight: 700; text-align: right; line-height: 1; }
+  .pts b { font-size: 26px; color: var(--gold); } .pts small { display: block; font-size: 12px; color: var(--text-2); letter-spacing: .1em; }
+
+  .stage { margin-top: 14px; background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--border); padding: 16px; min-height: 190px; position: relative; overflow: hidden; }
+  .stage .kicker { font-family: var(--cond); font-size: 13px; letter-spacing: .2em; color: var(--gold); text-transform: uppercase; display: flex; justify-content: space-between; }
+  .stage .q { font-family: var(--cond); font-weight: 700; font-size: 30px; line-height: 1.02; text-transform: uppercase; margin: 8px 0 14px; }
+  .yn { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .yn button { padding: 22px 0; font-family: var(--cond); font-weight: 700; font-size: 32px; letter-spacing: .08em; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
+  .yes { background: var(--good); color: #fff; } .no { background: var(--critical); color: #fff; }
+  .yn button.mine { outline: 4px solid var(--gold); outline-offset: -4px; }
+  .yn button:disabled { opacity: .45; }
+  .split { display: flex; height: 26px; margin-top: 12px; font-family: var(--cond); font-weight: 700; font-size: 15px; }
+  .split div { display: flex; align-items: center; padding: 0 8px; transition: flex-grow .6s; min-width: 0; white-space: nowrap; overflow: hidden; }
+  .timer { height: 4px; background: var(--gold); margin-top: 12px; transition: width 1s linear; }
+  .picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+  .pick { background: #0e0920; padding: 0 0 8px; text-align: center; border-top: 3px solid #3a2f63; position: relative; }
+  .pick img, .pick .ph { width: 100%; height: 108px; object-fit: cover; display: flex; align-items: center; justify-content: center; font-family: var(--cond); color: var(--text-2); font-size: 16px; text-transform: uppercase; background: #1f1640; }
+  .pick .l { font-family: var(--cond); font-weight: 700; font-size: 16px; text-transform: uppercase; margin-top: 6px; }
+  .pick .s { font-size: 11px; color: var(--text-2); text-transform: uppercase; letter-spacing: .05em; }
+  .pick .v { font-family: var(--cond); font-weight: 700; font-size: 22px; color: var(--cream); margin-top: 2px; }
+  .pick.mine { border-top-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
+  .pick.mine::after { content: 'YOUR PICK'; position: absolute; top: 6px; left: 50%; transform: translateX(-50%); background: var(--gold); color: #1a0f33; font-family: var(--cond); font-weight: 700; font-size: 11px; padding: 1px 6px; letter-spacing: .1em; }
+  .idle { text-align: center; padding-top: 18px; }
+  .idle .e { font-size: 64px; line-height: 1; }
+  .idle .t { font-family: var(--cond); font-weight: 700; font-size: 22px; text-transform: uppercase; margin-top: 8px; }
+  .idle .s { color: var(--text-2); font-size: 14px; margin-top: 4px; }
+
+  /* react pad */
+  .reactnow { margin-top: 14px; display: flex; justify-content: space-between; align-items: center; font-family: var(--cond); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; font-size: 16px; color: var(--text-2); }
+  .reactnow.on { color: #1a0f33; background: var(--gold); padding: 8px 12px; animation: throb .8s ease-in-out infinite; }
+  @keyframes throb { 50% { filter: brightness(1.25); } }
+  .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+  .pad button { font-size: 44px; padding: 14px 0; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; transition: transform .08s; position: relative; }
+  .pad button:active { transform: scale(.9); background: var(--panel-2); }
+  .pad.live button { border-color: var(--gold); box-shadow: 0 0 14px rgba(233,196,106,.35); }
+  .fly { position: fixed; font-size: 40px; pointer-events: none; animation: fly 900ms ease-out forwards; z-index: 20; }
+  @keyframes fly { to { transform: translateY(-160px) scale(1.6); opacity: 0; } }
+
+  /* rewards */
+  .rewards { margin-top: 18px; background: var(--panel); border: 1px solid var(--border); padding: 14px; }
+  .rewards h3 { margin: 0; font-family: var(--cond); font-size: 15px; letter-spacing: .14em; color: var(--gold); text-transform: uppercase; display: flex; justify-content: space-between; }
+  .rewards h3 small { color: var(--text-2); letter-spacing: .06em; font-size: 11px; }
+  .track { position: relative; height: 10px; background: #2c2350; margin: 30px 6px 44px; }
+  .track .fill { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, var(--gold), var(--cream)); transition: width .8s; }
+  .tier { position: absolute; top: 50%; transform: translate(-50%, -50%); text-align: center; }
+  .tier .ic { width: 38px; height: 38px; border-radius: 50%; background: #2c2350; border: 2px solid #3a2f63; display: flex; align-items: center; justify-content: center; font-size: 20px; filter: grayscale(1); }
+  .tier.got .ic { background: var(--gold); border-color: var(--cream); filter: none; box-shadow: 0 0 14px rgba(233,196,106,.6); }
+  .tier .n { position: absolute; top: 42px; left: 50%; transform: translateX(-50%); font-family: var(--cond); font-weight: 700; font-size: 12px; white-space: nowrap; color: var(--text-2); }
+  .tier.got .n { color: var(--cream); }
+  .tier .p { position: absolute; bottom: 42px; left: 50%; transform: translateX(-50%); font-family: var(--cond); font-size: 11px; color: var(--text-2); }
+  .redeem { display: grid; gap: 6px; }
+  .redeem button { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: var(--panel-2); border: 1px solid var(--border); font-family: var(--cond); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: 16px; text-align: left; }
+  .redeem button:disabled { opacity: .4; }
+  .redeem button .go { background: var(--gold); color: #1a0f33; padding: 3px 10px; font-size: 13px; }
+  .how { display: flex; justify-content: space-around; font-family: var(--cond); font-size: 13px; color: var(--text-2); text-transform: uppercase; margin-top: 12px; letter-spacing: .05em; }
+  .how b { color: var(--cream); }
+
+  .toast { position: fixed; left: 50%; top: 70px; transform: translate(-50%, -20px); opacity: 0; transition: all .35s; background: var(--gold); color: #1a0f33; font-family: var(--cond); font-weight: 700; font-size: 26px; padding: 10px 24px; text-transform: uppercase; letter-spacing: .05em; z-index: 30; white-space: nowrap; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+  .toast.bad { background: #3a2f63; color: var(--cream); }
+  .modal { position: fixed; inset: 0; background: rgba(5,3,12,.85); display: flex; align-items: center; justify-content: center; z-index: 40; padding: 20px; }
+  .modal[hidden] { display: none; }
+  .voucher { background: var(--cream); color: #1a0f33; width: 100%; max-width: 360px; padding: 22px; text-align: center; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%); }
+  .voucher .e { font-size: 54px; } .voucher .t { font-family: var(--cond); font-weight: 700; font-size: 28px; text-transform: uppercase; margin: 6px 0; }
+  .voucher .code { font-family: ui-monospace, Consolas, monospace; font-size: 26px; font-weight: 700; letter-spacing: .12em; border: 2px dashed #1a0f33; padding: 10px; margin: 12px 0; }
+  .voucher .s { font-size: 12px; color: #5b4580; }
+</style>
+</head>
+<body>
+
+<div id="join" class="wrap">
+  <div class="tag">Craven Cottage · Live</div>
+  <h1>You're in<br>the <span>game</span></h1>
+  <div class="icons">🔮 🔥 🔁 🎟️</div>
+  <input id="name" maxlength="16" placeholder="Your name" autocomplete="nickname">
+  <button class="big" id="joinBtn">Join the crowd</button>
+</div>
+
+<div id="game" hidden>
+  <div class="bar">
+    <div class="score" id="score">FUL 0–0 THA<span class="c">0'</span></div>
+    <div class="pts"><b id="pts">0</b> pts<small id="rank">—</small></div>
+  </div>
+  <div class="wrap">
+    <div class="stage" id="stage"></div>
+
+    <div class="reactnow" id="reactnow"><span>React</span><span></span></div>
+    <div class="pad" id="pad"></div>
+
+    <div class="rewards">
+      <h3>Your matchday rewards <small>example rewards</small></h3>
+      <div class="track" id="track"><div class="fill" id="fill"></div></div>
+      <div class="redeem" id="redeem"></div>
+      <div class="how"><span>🔮 Right call <b>+100</b></span><span>🔁 Right sub <b>+150</b></span><span>🔥 React <b>+10</b></span></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="modal" id="modal" hidden><div class="voucher" id="voucher"></div></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const last = (n) => (n || '').split(' ').slice(-1)[0];
+const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json());
+const EMOJIS = ['🔥', '👏', '😱', '😂', '😤', '😢'];
+const REWARDS = [
+  { at: 100, e: '☕', t: 'Free half-time drink', s: 'Any kiosk, Riverside Stand' },
+  { at: 250, e: '👕', t: '10% off the club shop', s: 'In store or online' },
+  { at: 500, e: '🎟️', t: '£5 off your next ticket', s: 'Next home match' },
+];
+let fan = localStorage.getItem('mm_fan');
+let my = { preds: JSON.parse(localStorage.getItem('mm_preds') || '{}'), votes: JSON.parse(localStorage.getItem('mm_votes') || '{}'), seen: new Set() };
+let snap = null, lastPoints = null;
+
+function toast(text, bad) {
+  const t = $('toast'); t.textContent = text; t.className = 'toast on' + (bad ? ' bad' : '');
+  clearTimeout(toast.h); toast.h = setTimeout(() => (t.className = 'toast'), 2600);
+}
+const save = () => { localStorage.setItem('mm_preds', JSON.stringify(my.preds)); localStorage.setItem('mm_votes', JSON.stringify(my.votes)); };
+
+// ---- join
+$('joinBtn').onclick = async () => {
+  const d = await post('/api/fan/join', { name: $('name').value });
+  if (!d.fan) return;
+  fan = d.fan; localStorage.setItem('mm_fan', fan);
+  my.preds = {}; my.votes = {}; save();
+  start();
+};
+$('name').onkeydown = (e) => { if (e.key === 'Enter') $('joinBtn').click(); };
+
+function start() { $('join').hidden = true; $('game').hidden = false; loop(); }
+
+// ---- react pad
+$('pad').innerHTML = EMOJIS.map((e) => `<button data-e="${e}">${e}</button>`).join('');
+$('pad').onclick = async (ev) => {
+  const b = ev.target.closest('button'); if (!b) return;
+  const r = b.getBoundingClientRect();
+  const f = document.createElement('div'); f.className = 'fly'; f.textContent = b.dataset.e;
+  f.style.left = r.left + r.width / 2 - 20 + 'px'; f.style.top = r.top + 'px';
+  document.body.appendChild(f); setTimeout(() => f.remove(), 900);
+  if (navigator.vibrate) navigator.vibrate(12);
+  post('/api/fan/react', { fan, emoji: b.dataset.e });
+};
+
+// ---- stage: whatever needs you right now
+function renderStage() {
+  const s = snap; if (!s) return;
+  const pr = s.prediction, po = s.poll;
+  let html = '';
+  if (po && po.status !== 'resolved') {
+    const total = po.options.reduce((a, o) => a + o.votes, 0) || 1;
+    const voted = my.votes[po.id];
+    const open = po.status === 'open' && !voted;
+    html = `<div class="kicker"><span>🔁 Make the call</span><span>${po.status === 'open' ? `${po.closes_in}s` : 'locked'}</span></div>
+      <div class="q">Who should come on?</div>
+      <div class="picks">${po.options.map((o) => `<div class="pick ${voted === o.key ? 'mine' : ''}" data-k="${esc(o.key)}">
+        ${o.on_id ? `<img src="/faces/${esc(o.on_id)}.jpg" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ph',textContent:'${esc(last(o.on))}'}))">` : '<div class="ph">No change</div>'}
+        <div class="l">${esc(o.on ? last(o.on) : 'Stay')}</div><div class="s">${o.off ? `for ${esc(last(o.off))}` : 'keep the XI'}</div>
+        ${open ? '' : `<div class="v">${Math.round((100 * o.votes) / total)}%</div>`}</div>`).join('')}</div>
+      ${open ? '<div class="s" style="text-align:center;margin-top:8px;color:var(--text-2);font-size:13px">TAP A PLAYER · +150 IF THE MANAGER AGREES</div>' : ''}
+      <div class="timer" style="width:${po.status === 'open' ? (po.closes_in / 28) * 100 : 0}%"></div>`;
+  } else if (pr && pr.status !== 'resolved') {
+    const mine = my.preds[pr.id];
+    const tot = pr.yes + pr.no || 1;
+    const can = pr.status === 'open' && !mine;
+    html = `<div class="kicker"><span>🔮 Prediction</span><span>${pr.status === 'open' ? `${pr.closes_in}s` : 'locked · waiting'}</span></div>
+      <div class="q">${esc(pr.question)}</div>
+      <div class="yn"><button class="yes ${mine === 'yes' ? 'mine' : ''}" data-c="yes" ${can ? '' : 'disabled'}>Yes</button><button class="no ${mine === 'no' ? 'mine' : ''}" data-c="no" ${can ? '' : 'disabled'}>No</button></div>
+      ${mine || pr.status !== 'open' ? `<div class="split"><div style="flex-grow:${pr.yes || 1};background:var(--good)">YES ${Math.round((100 * pr.yes) / tot)}%</div><div style="flex-grow:${pr.no || 1};background:var(--critical);justify-content:flex-end">${Math.round((100 * pr.no) / tot)}% NO</div></div>` : ''}
+      <div class="timer" style="width:${pr.status === 'open' ? (pr.closes_in / 25) * 100 : 0}%"></div>`;
+  } else {
+    const lr = s.last_reaction;
+    html = `<div class="idle">${lr && lr.emoji ? `<div class="e">${lr.emoji}</div><div class="t">${esc(lr.label)}</div><div class="s">${lr.pct}% of ${lr.total.toLocaleString('en-GB')} fans felt this</div>`
+      : `<div class="e">👀</div><div class="t">Watch the big screen</div><div class="s">The next call is coming. Be ready.</div>`}</div>`;
+  }
+  if ($('stage').dataset.html !== html) { $('stage').innerHTML = html; $('stage').dataset.html = html; }
+}
+$('stage').onclick = async (ev) => {
+  const s = snap; if (!s) return;
+  const yn = ev.target.closest('.yn button');
+  if (yn && s.prediction && !my.preds[s.prediction.id]) {
+    const r = await post('/api/fan/predict', { fan, id: s.prediction.id, choice: yn.dataset.c });
+    if (r.ok) { my.preds[s.prediction.id] = yn.dataset.c; save(); toast(`Locked in: ${yn.dataset.c}`); renderStage(); }
+    return;
+  }
+  const pk = ev.target.closest('.pick');
+  if (pk && s.poll && s.poll.status === 'open' && !my.votes[s.poll.id]) {
+    const r = await post('/api/fan/vote', { fan, id: s.poll.id, key: pk.dataset.k });
+    if (r.ok) { my.votes[s.poll.id] = pk.dataset.k; save(); toast('Vote in'); renderStage(); }
+  }
+};
+
+// ---- results: did you call it?
+function results() {
+  const s = snap;
+  const pr = s.prediction;
+  if (pr && pr.status === 'resolved' && my.preds[pr.id] && !my.seen.has(pr.id)) {
+    my.seen.add(pr.id);
+    if (my.preds[pr.id] === pr.outcome) toast('🔮 You called it! +100'); else toast(pr.outcome === 'yes' ? 'They scored. Not this time.' : 'No goal. Not this time.', true);
+  }
+  const po = s.poll;
+  if (po && po.status === 'resolved' && my.votes[po.id] && !my.seen.has(po.id)) {
+    my.seen.add(po.id);
+    if (my.votes[po.id] === po.winner) toast('🔁 Manager agreed! +150'); else toast(`Manager went ${last(po.manager?.split(' for ')[0])}`, true);
+  }
+}
+
+// ---- reaction window
+function renderReact() {
+  const r = snap.reaction;
+  const live = r && r.status === 'open';
+  $('reactnow').className = 'reactnow' + (live ? ' on' : '');
+  $('reactnow').innerHTML = live ? `<span>React now · ${esc(r.label)}</span><span>${r.closes_in}s</span>` : '<span>React</span><span style="font-size:12px">big moments pay +10</span>';
+  $('pad').classList.toggle('live', !!live);
+}
+
+// ---- rewards
+function renderRewards(points) {
+  const max = REWARDS.at(-1).at;
+  $('fill').style.width = Math.min(100, (100 * points) / max) + '%';
+  $('track').querySelectorAll('.tier').forEach((x) => x.remove());
+  for (const r of REWARDS) {
+    const el = document.createElement('div');
+    el.className = 'tier' + (points >= r.at ? ' got' : '');
+    el.style.left = (100 * r.at) / max + '%';
+    el.innerHTML = `<div class="p">${r.at}</div><div class="ic">${r.e}</div><div class="n">${r.t.split(' ').slice(0, 3).join(' ')}</div>`;
+    $('track').appendChild(el);
+  }
+  $('redeem').innerHTML = REWARDS.map((r, k) => `<button data-k="${k}" ${points >= r.at ? '' : 'disabled'}><span>${r.e} ${r.t}</span>${points >= r.at ? '<span class="go">Redeem</span>' : `<span style="color:var(--text-2);font-size:13px">${r.at - points} to go</span>`}</button>`).join('');
+}
+$('redeem').onclick = (ev) => {
+  const b = ev.target.closest('button'); if (!b || b.disabled) return;
+  const r = REWARDS[b.dataset.k];
+  let h = 0; for (const c of fan + r.at) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const code = `FFC-${h.toString(36).toUpperCase().slice(0, 4)}-${r.at}`;
+  $('voucher').innerHTML = `<div class="e">${r.e}</div><div class="t">${r.t}</div><div class="code">${code}</div><div class="s">${r.s} · example reward for the demo</div>`;
+  $('modal').hidden = false;
+};
+$('modal').onclick = () => ($('modal').hidden = true);
+
+// ---- poll the cached crowd snapshot
+async function loop() {
+  try {
+    const s = await (await fetch(`/api/crowd?fan=${encodeURIComponent(fan)}`)).json();
+    if (s.me === null || s.me?.error) { localStorage.removeItem('mm_fan'); fan = null; $('game').hidden = true; $('join').hidden = false; return; }
+    snap = s;
+    if (s.score) $('score').innerHTML = `FUL ${s.score.home}–${s.score.away} THA<span class="c">${esc(s.status === 'full_time' ? 'FT' : s.clock)}</span>`;
+    const pts = s.me?.points || 0;
+    if (lastPoints != null && pts > lastPoints) $('pts').animate([{ transform: 'scale(1.6)', color: '#fff' }, { transform: 'scale(1)' }], 600);
+    lastPoints = pts;
+    $('pts').textContent = pts; $('rank').textContent = s.me ? `#${s.me.rank} of ${s.me.of} here` : '';
+    renderStage(); renderReact(); results(); renderRewards(pts);
+  } catch {}
+  setTimeout(loop, 1000);
+}
+
+if (fan) start();
+</script>
+</body>
+</html>
