@@ -30,6 +30,7 @@ function statsPayload() {
     away: m.getPlayerStats(replay.t, { team: 'away' }).players,
     momentum: m.getMomentum(replay.t),
     midfield: m.getMidfield(replay.t),
+    now: (() => { const rec = m.data.minutes[Math.max(0, Math.min(m.data.minutes.length - 1, Math.floor(replay.t / 60) - 1))]; return { territory: rec.territory, fulham_possession: rec.team.home.possession }; })(),
   };
 }
 

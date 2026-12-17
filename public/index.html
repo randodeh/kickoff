@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Matchday Live</title>
+<title>The Moment Machine</title>
 <style>
   :root {
     color-scheme: dark;
@@ -15,301 +15,305 @@
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--page); color: var(--text); }
-  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 20px; background: var(--surface); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
-  .score { display: flex; align-items: center; gap: 14px; font-size: 22px; font-weight: 600; }
-  .score .num { font-size: 32px; font-variant-numeric: tabular-nums; }
+  button, select, input[type=text] { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 7px 12px; font: inherit; font-size: 14px; }
+  button { cursor: pointer; } button:hover { border-color: #555; } button:disabled { opacity: .5; cursor: default; }
+  .primary { background: #fff; color: #0b0b0b; font-weight: 700; border-color: #fff; } .primary:hover { background: #ddd; }
+
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 20px; background: var(--surface); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .score { display: flex; align-items: center; gap: 14px; font-size: 20px; font-weight: 700; }
+  .score .num { font-size: 34px; font-variant-numeric: tabular-nums; }
   .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
   .clock { background: var(--surface-2); padding: 4px 10px; border-radius: 6px; font-variant-numeric: tabular-nums; font-size: 18px; }
-  .status { color: var(--text-2); font-size: 13px; text-transform: uppercase; letter-spacing: .05em; }
   .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  button, select, input[type=text] { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 7px 12px; font: inherit; font-size: 14px; }
-  button { cursor: pointer; } button:hover { border-color: #555; }
-  input[type=range] { width: 220px; }
-  main { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(320px, 1fr); gap: 16px; padding: 16px 20px; }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
-  section { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
-  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-2); margin: 0 0 10px; font-weight: 600; }
-  .ask { grid-column: 1 / -1; }
-  .ask form { display: flex; gap: 8px; } .ask input { flex: 1; }
-  .answer { margin-top: 10px; white-space: pre-wrap; line-height: 1.5; color: var(--text); }
-  .answer.muted { color: var(--text-2); }
-  .feed { max-height: 70vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
-  .ev { display: grid; grid-template-columns: 52px 22px 1fr; gap: 6px; padding: 6px 4px; border-bottom: 1px solid var(--grid); font-size: 14px; line-height: 1.4; }
-  .ev .min { color: var(--text-2); font-variant-numeric: tabular-nums; }
-  .ev.key { background: var(--surface-2); border-radius: 6px; border-bottom: none; }
-  .ev .pa { margin-top: 4px; font-size: 13px; color: var(--text-2); border-left: 2px solid var(--text-2); padding-left: 8px; }
-  .ev .tm { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
-  .filters { display: flex; gap: 12px; font-size: 13px; color: var(--text-2); margin-bottom: 8px; }
-  .row { display: grid; grid-template-columns: 1fr 2fr 1fr; align-items: center; gap: 8px; font-size: 14px; padding: 5px 0; }
-  .row .l { text-align: right; font-variant-numeric: tabular-nums; } .row .r { font-variant-numeric: tabular-nums; }
-  .row .lbl { text-align: center; color: var(--text-2); font-size: 13px; }
-  .split { display: flex; height: 8px; gap: 2px; margin-top: 3px; }
-  .split div { border-radius: 4px; }
-  .legend { display: flex; gap: 14px; font-size: 13px; color: var(--text-2); margin-bottom: 8px; }
-  .tabs { display: flex; gap: 6px; margin-bottom: 8px; } .tabs button.on { border-color: var(--text-2); }
-  .pl { display: grid; grid-template-columns: 26px 1fr 120px 90px; gap: 8px; align-items: center; font-size: 14px; padding: 4px 0; }
-  .pl .no { color: var(--text-2); font-variant-numeric: tabular-nums; }
-  .meter { height: 8px; background: var(--grid); border-radius: 4px; overflow: hidden; }
-  .meter div { height: 100%; border-radius: 4px; }
-  .flag { font-size: 12px; color: var(--text-2); }
-  .momentum { display: flex; align-items: center; gap: 2px; height: 80px; position: relative; margin-top: 6px; }
-  .momentum .b { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-start; position: relative; cursor: default; }
-  .momentum .b .up { background: var(--home); border-radius: 4px 4px 0 0; align-self: stretch; }
-  .momentum .b .dn { background: var(--away); border-radius: 0 0 4px 4px; align-self: stretch; }
-  .momentum .mid { position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid #474747; }
-  .tip { position: fixed; pointer-events: none; background: #000; border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 12px; display: none; z-index: 10; }
-  .sub { font-size: 12px; color: var(--text-2); margin-top: 4px; }
-  .hero { grid-column: 1 / -1; display: grid; grid-template-columns: 3fr 2fr; gap: 16px; }
-  @media (max-width: 900px) { .hero { grid-template-columns: 1fr; } }
-  .card { border-left: 4px solid var(--text-2); padding-left: 14px; }
-  .card.warning { border-left-color: var(--warning); } .card.danger { border-left-color: var(--critical); }
-  .card .when { font-size: 13px; color: var(--text-2); }
-  .card .headline { font-size: 24px; font-weight: 700; margin: 4px 0 10px; line-height: 1.25; }
-  .card .k { display: grid; grid-template-columns: 96px 1fr; gap: 8px; font-size: 15px; line-height: 1.45; padding: 3px 0; }
-  .card .k b { color: var(--text-2); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; padding-top: 2px; }
-  .badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-2); margin-right: 6px; }
-  .badge.danger { color: #fff; background: var(--critical); border-color: var(--critical); }
-  .badge.warning { color: #0b0b0b; background: var(--warning); border-color: var(--warning); }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-  .thinking { color: var(--text-2); font-size: 13px; min-height: 18px; }
-  .thinking.on::before { content: '● '; color: var(--warning); animation: blink 1s infinite; }
-  @keyframes blink { 50% { opacity: .2; } }
-  .history { margin-top: 12px; max-height: 160px; overflow-y: auto; font-size: 13px; color: var(--text-2); }
-  .history div { padding: 3px 0; border-top: 1px solid var(--grid); cursor: pointer; } .history div:hover { color: var(--text); }
-  .risk { display: grid; grid-template-columns: 1fr 70px; gap: 6px; font-size: 14px; padding: 4px 0; border-bottom: 1px solid var(--grid); }
-  .risk .why { grid-column: 1 / -1; font-size: 12px; color: var(--text-2); margin-top: -2px; }
-  .call { margin-top: 6px; }
-  .call .opt { margin: 8px 0; font-size: 14px; }
-  .call .opt .nm { display: flex; justify-content: space-between; margin-bottom: 3px; }
-  .wdl { display: flex; height: 10px; gap: 2px; } .wdl div { border-radius: 3px; }
-  .primary { background: #fff; color: #0b0b0b; font-weight: 700; border-color: #fff; }
-  .primary:hover { background: #ddd; }
-  /* spectator mode */
-  .overload { margin: 0; padding: 10px 20px; background: var(--critical); color: #fff; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
-  .overload .big { font-size: 26px; } .overload .small { font-size: 13px; font-weight: 600; letter-spacing: .02em; text-transform: none; opacity: .95; }
-  .called { padding: 10px 20px; background: var(--good); color: #fff; font-weight: 700; font-size: 16px; }
-  .strip-wrap { padding: 12px 20px 0; }
-  .strip-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-2); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+  input[type=range] { width: 200px; }
+
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; padding: 14px 20px; }
+  @media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+
+  /* pitch */
+  .pitch-wrap { position: relative; }
+  svg.pitch { width: 100%; height: auto; display: block; border-radius: 10px; background: #10291b; }
+  .pitch .line { fill: none; stroke: rgba(255,255,255,.22); stroke-width: 2.5; }
+  .pl { transition: transform 1.4s ease-in-out; }
+  .pl circle.body { stroke: #0b0b0b; stroke-width: 2; }
+  .pl circle.ring { fill: none; stroke-width: 5; }
+  .pl text.no { font-size: 15px; font-weight: 800; text-anchor: middle; dominant-baseline: central; fill: #fff; }
+  .pl text.nm { font-size: 15px; font-weight: 700; text-anchor: middle; fill: #fff; paint-order: stroke; stroke: #0b0b0b; stroke-width: 4px; }
+  .pl text.tag { font-size: 15px; font-weight: 800; text-anchor: middle; paint-order: stroke; stroke: #0b0b0b; stroke-width: 4px; }
+  .pl.alarm circle.ring { animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 50% { stroke-width: 12; stroke-opacity: .45; } }
+  .ball { transition: transform 1.1s cubic-bezier(.3,.7,.4,1); }
+  .zone { transition: opacity .6s; }
+  .overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; opacity: 0; transition: opacity .3s; text-align: center; }
+  .overlay.on { opacity: 1; }
+  .overlay .big { font-size: 84px; font-weight: 900; letter-spacing: .04em; text-shadow: 0 4px 24px rgba(0,0,0,.7); line-height: 1; }
+  .overlay .small { margin-top: 8px; font-size: 22px; font-weight: 700; background: rgba(0,0,0,.65); padding: 6px 14px; border-radius: 8px; }
+  .toast { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); background: rgba(0,0,0,.78); border: 1px solid var(--border); padding: 8px 16px; border-radius: 20px; font-size: 16px; font-weight: 700; opacity: 0; transition: opacity .3s; pointer-events: none; white-space: nowrap; }
+  .toast.on { opacity: 1; }
+  .ticker { margin-top: 8px; font-size: 15px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ticker b { color: var(--text); margin-right: 8px; }
+
+  /* round strip */
+  .strip-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-2); text-transform: uppercase; letter-spacing: .06em; margin: 12px 0 6px; }
   .strip { display: grid; grid-template-columns: repeat(18, 1fr); gap: 3px; }
-  .rnd { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 4px 2px 5px; text-align: center; cursor: pointer; font-size: 11px; color: var(--text-2); min-height: 54px; position: relative; }
+  .rnd { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 4px 2px 6px; text-align: center; cursor: pointer; font-size: 11px; color: var(--text-2); min-height: 50px; position: relative; }
   .rnd:hover { border-color: #666; }
   .rnd .bar { height: 5px; border-radius: 3px; margin: 0 3px 4px; }
-  .rnd .ic { font-size: 14px; line-height: 16px; min-height: 16px; color: var(--text); }
+  .rnd .ic { font-size: 13px; line-height: 16px; min-height: 16px; color: var(--text); }
   .rnd.empty { opacity: .35; cursor: default; }
-  .rnd .ci { position: absolute; left: 50%; transform: translateX(-50%); bottom: -9px; background: var(--good); color: #fff; font-size: 9px; font-weight: 800; padding: 1px 4px; border-radius: 4px; white-space: nowrap; }
-  .strip-wrap { margin-bottom: 8px; }
-  .midhud { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 13px; color: var(--text-2); }
-  .midhud .vs { font-size: 26px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
-  .midhud .r { text-align: right; }
-  .hud { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  .hp { display: grid; grid-template-columns: 1fr 34px; gap: 2px 6px; font-size: 13px; padding: 3px 0; }
-  .hp .meter { grid-column: 1 / -1; height: 6px; }
-  .hp.mid .nm { font-weight: 700; }
-  .duel { display: grid; grid-template-columns: 44px 1fr; gap: 6px; font-size: 14px; padding: 4px 0; border-bottom: 1px solid var(--grid); }
-  .duel .w { font-weight: 700; } .duel .x { color: var(--text-2); margin: 0 6px; }
-  details.sql { margin-top: 8px; font-size: 12px; color: var(--text-2); }
-  details.sql pre { white-space: pre-wrap; background: #000; border: 1px solid var(--border); border-radius: 6px; padding: 8px; color: #cfcfcf; font-size: 11px; max-height: 220px; overflow: auto; }
+  .rnd .ci { position: absolute; left: 50%; transform: translateX(-50%); bottom: -8px; background: var(--good); color: #fff; font-size: 9px; font-weight: 800; padding: 1px 4px; border-radius: 4px; white-space: nowrap; }
+
+  /* side */
+  .side { display: flex; flex-direction: column; gap: 12px; }
+  section { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-2); margin: 0 0 8px; font-weight: 600; }
+  .moment { border-left: 4px solid var(--text-2); }
+  .moment.warning { border-left-color: var(--warning); } .moment.danger { border-left-color: var(--critical); }
+  .moment .when { font-size: 13px; color: var(--text-2); display: flex; justify-content: space-between; }
+  .moment .headline { font-size: 22px; font-weight: 800; line-height: 1.2; margin: 6px 0 10px; }
+  .chips { display: flex; flex-direction: column; gap: 6px; }
+  .chip { display: flex; align-items: center; gap: 10px; font-size: 15px; background: var(--surface-2); border-radius: 8px; padding: 7px 10px; }
+  .chip .i { font-size: 18px; width: 22px; text-align: center; }
+  .chip .v { margin-left: auto; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .why { margin-top: 8px; font-size: 14px; line-height: 1.45; color: var(--text-2); }
+  .why p { margin: 4px 0; } .why b { color: var(--text); }
+  .linkbtn { background: none; border: none; color: var(--text-2); padding: 6px 0 0; text-decoration: underline; font-size: 13px; }
+  .thinking { color: var(--text-2); font-size: 12px; }
+  .thinking.on::before { content: '● '; color: var(--warning); animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .2; } }
+  .opt { margin: 8px 0; font-size: 14px; }
+  .opt .nm { display: flex; justify-content: space-between; margin-bottom: 3px; }
+  .opt .nm b { font-variant-numeric: tabular-nums; }
+  .opt.best .nm span::after { content: ' ★'; color: var(--warning); }
+  .meter { height: 10px; background: var(--grid); border-radius: 5px; overflow: hidden; }
+  .meter div { height: 100%; border-radius: 5px; background: var(--home); transition: width .6s; }
+  .sub { font-size: 12px; color: var(--text-2); }
+  .answer { margin-top: 8px; white-space: pre-wrap; line-height: 1.45; font-size: 14px; }
+  .src { font-size: 11px; color: var(--text-2); margin-top: 8px; }
+
+  /* details */
+  details.more { margin: 0 20px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; }
+  details.more summary { cursor: pointer; color: var(--text-2); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
+  .more-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px; }
+  .feed { max-height: 420px; overflow-y: auto; font-size: 14px; }
+  .ev { display: grid; grid-template-columns: 52px 1fr; gap: 6px; padding: 5px 0; border-bottom: 1px solid var(--grid); }
+  .ev .pa { font-size: 12px; color: var(--text-2); border-left: 2px solid var(--text-2); padding-left: 8px; margin-top: 3px; }
+  .row { display: grid; grid-template-columns: 1fr 2fr 1fr; align-items: center; gap: 8px; font-size: 14px; padding: 4px 0; }
+  .row .l { text-align: right; } .row .lbl { text-align: center; color: var(--text-2); font-size: 12px; }
+  .split { display: flex; height: 8px; gap: 2px; margin-top: 3px; } .split div { border-radius: 4px; }
+  pre.sql { white-space: pre-wrap; background: #000; border: 1px solid var(--border); border-radius: 6px; padding: 8px; color: #cfcfcf; font-size: 11px; max-height: 260px; overflow: auto; }
 </style>
 </head>
 <body>
 <header>
   <div class="score">
-    <span><span class="swatch" style="background:var(--home)"></span><span id="homeName">Fulham</span></span>
+    <span><span class="swatch" style="background:var(--home)"></span>Fulham</span>
     <span class="num" id="score">0 – 0</span>
-    <span><span class="swatch" style="background:var(--away)"></span><span id="awayName">Thames Athletic</span></span>
+    <span><span class="swatch" style="background:var(--away)"></span>Thames Athletic</span>
     <span class="clock" id="clock">0'</span>
-    <span class="status" id="status">pre match</span>
   </div>
   <div class="controls">
-    <button id="play">▶ Play</button>
-    <button id="reset">⟲ Reset</button>
-    <select id="speed" title="Match seconds per real second">
+    <button id="play" class="primary">▶ Play</button>
+    <button id="reset">⟲</button>
+    <select id="speed" title="Replay speed">
       <option value="10">10×</option><option value="20" selected>20×</option><option value="40">40×</option><option value="120">120×</option>
     </select>
-    <input type="range" id="seek" min="0" max="5760" step="60" value="0" aria-label="Seek match time">
+    <input type="range" id="seek" min="0" max="5760" step="60" value="0" aria-label="Jump to minute">
   </div>
 </header>
 
-<div id="overload" class="overload" hidden></div>
-<div id="calledIt" class="called" hidden></div>
-<div class="strip-wrap">
-  <div class="strip-head"><span>Round history · 5-minute rounds · click to replay</span><span id="stripSrc"></span></div>
-  <div class="strip" id="strip"></div>
-</div>
 <main>
-  <div class="hero">
-    <section>
-      <h2>The Moment Machine</h2>
-      <div class="thinking" id="thinking"></div>
-      <div id="momentCard" class="card"><div class="when">Waiting for kick-off</div><div class="headline">Press Play. The machine explains the game as it happens.</div></div>
-      <div class="history" id="history"></div>
-      <form id="askForm" style="display:flex;gap:8px;margin-top:12px">
-        <input type="text" id="q" placeholder="Ask: why are we losing the midfield? Who should come on?" autocomplete="off" style="flex:1">
-        <button type="submit">Ask</button>
-      </form>
-      <div class="answer muted" id="answer"></div>
-    </section>
-    <section>
-      <h2>Injury risk now</h2>
-      <div id="riskList" class="sub">Appears with the first moment.</div>
-      <h2 style="margin-top:16px">Make the call</h2>
-      <div class="sub">Pick the sub you'd make. Each option is simulated 20,000 times in its own Modal Sandbox.</div>
-      <button class="primary" id="callBtn" style="margin-top:8px">Simulate the subs</button>
-      <div class="call" id="callOut"></div>
-    </section>
+  <div>
+    <div class="pitch-wrap">
+      <svg class="pitch" id="pitch" viewBox="0 0 1050 680" role="img" aria-label="Live pitch">
+        <rect class="line" x="20" y="20" width="1010" height="640" rx="4"/>
+        <line class="line" x1="525" y1="20" x2="525" y2="660"/>
+        <circle class="line" cx="525" cy="340" r="88"/>
+        <rect class="line" x="20" y="158" width="165" height="364"/><rect class="line" x="865" y="158" width="165" height="364"/>
+        <rect class="line" x="20" y="250" width="55" height="180"/><rect class="line" x="975" y="250" width="55" height="180"/>
+        <g id="zone" class="zone" opacity="0">
+          <rect x="350" y="120" width="345" height="440" rx="18" fill="rgba(220,60,61,.18)" stroke="rgba(220,60,61,.8)" stroke-width="3" stroke-dasharray="10 8"/>
+          <text id="zoneLabel" x="522" y="108" text-anchor="middle" font-size="34" font-weight="900" fill="#ff6b6b" style="paint-order:stroke;stroke:#0b0b0b;stroke-width:6px">4v2 OVERLOAD</text>
+        </g>
+        <g id="players"></g>
+        <g id="ball" class="ball" style="transform: translate(525px, 340px)"><circle r="9" fill="#fff" stroke="#0b0b0b" stroke-width="2"/></g>
+      </svg>
+      <div class="toast" id="toast"></div>
+      <div class="overlay" id="overlay"><div class="big" id="ovBig"></div><div class="small" id="ovSmall"></div></div>
+    </div>
+    <div class="ticker" id="ticker">Press ▶ Play to kick off.</div>
+    <div class="strip-head"><span>Rounds · 5 minutes each · who controlled it · click to replay</span><span id="stripSrc"></span></div>
+    <div class="strip" id="strip"></div>
   </div>
 
-  <section>
-    <h2>Live feed</h2>
-    <div class="filters">
-      <label><input type="checkbox" id="keyOnly"> Key events only</label>
-      <label><input type="checkbox" id="paOnly"> Stadium announcements only</label>
-    </div>
-    <div class="feed" id="feed"></div>
-  </section>
-
-  <div style="display:flex;flex-direction:column;gap:16px">
-    <section>
-      <h2>Match stats</h2>
-      <div class="legend"><span><span class="swatch" style="background:var(--home)"></span>Fulham</span><span><span class="swatch" style="background:var(--away)"></span>Thames Athletic</span></div>
-      <div id="stats"></div>
+  <div class="side">
+    <section class="moment" id="moment">
+      <div class="when"><span id="mWhen">The Moment Machine</span><span class="thinking" id="thinking"></span></div>
+      <div class="headline" id="mHead">Press Play. It reads the game as it happens.</div>
+      <div class="chips" id="mChips"></div>
+      <button class="linkbtn" id="whyBtn" hidden>Why?</button>
+      <div class="why" id="why" hidden></div>
+      <div class="src" id="mSrc"></div>
     </section>
     <section>
-      <h2>Momentum: Fulham possession by 5 minutes</h2>
-      <div class="momentum" id="momentum"><div class="mid"></div></div>
-      <div class="sub">Bar above the line = Fulham share above 50%, below = Thames. Hover for details.</div>
+      <h2>Make the call</h2>
+      <button class="primary" id="callBtn" style="width:100%">Who should come on?</button>
+      <div id="callOut"></div>
     </section>
     <section>
-      <h2>Duel feed</h2>
-      <div id="duels" class="sub">Duels appear as they happen.</div>
-    </section>
-    <section>
-      <h2>Team HUD · stamina</h2>
-      <div id="midHud" class="midhud"></div>
-      <div class="hud"><div id="hudHome"></div><div id="hudAway"></div></div>
+      <h2>Ask</h2>
+      <form id="askForm" style="display:flex;gap:6px">
+        <input type="text" id="q" placeholder="Why are we losing the midfield?" autocomplete="off" style="flex:1;min-width:0">
+        <button type="submit">Ask</button>
+      </form>
+      <div class="answer" id="answer"></div>
     </section>
   </div>
 </main>
-<div class="tip" id="tip"></div>
+
+<details class="more">
+  <summary>Match details: commentary, stats and the ClickHouse query</summary>
+  <div class="more-grid">
+    <div><h2>Commentary and stadium announcements</h2><div class="feed" id="feed"></div></div>
+    <div><h2>Match stats</h2><div id="stats"></div><h2 style="margin-top:14px">ClickHouse query behind the latest card</h2><pre class="sql" id="sql">No query yet.</pre></div>
+  </div>
+</details>
 
 <script>
 const $ = (id) => document.getElementById(id);
-const ICON = { goal: '⚽', yellow_card: '🟨', red_card: '🟥', substitution: '🔁', tactic: '🧠', stadium: '📢', shot: '🎯', corner: '🚩', offside: '🚩', foul: '⚠️', tackle: '🛡️', turnover: '↩️', kickoff: '⏱️', half_time: '⏱️', full_time: '⏱️', added_time: '⏱️' };
-const KEY = new Set(['goal', 'yellow_card', 'red_card', 'substitution', 'tactic', 'half_time', 'full_time', 'kickoff']);
-let state = { events: [], stats: null, clock: null, tab: 'home' };
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const last = (n) => (n || '').split(' ').slice(-1)[0];
+let state = { events: [], stats: null, clock: null, moments: [], rounds: null, seenCalls: new Set(), ball: { x: .5, y: .5 } };
 
-function esc(s) { return String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
-
-function renderClock(c) {
-  state.clock = c;
-  $('score').textContent = `${c.score.home} – ${c.score.away}`;
-  $('clock').textContent = c.clock;
-  $('status').textContent = c.status.replace('_', ' ');
-  $('play').textContent = c.running ? '⏸ Pause' : '▶ Play';
-  if (!seeking) $('seek').value = c.t;
-  $('seek').max = c.total;
-  $('speed').value = String(c.speed);
+// ---------------- pitch: formations in normalised coords (x: own goal 0 -> opponent goal 1, y: 0 left -> 1 right)
+const SLOTS = {
+  '4-2-3-1': { GK: [[.05, .5]], RB: [[.25, .86]], LB: [[.25, .14]], CB: [[.2, .62], [.2, .38]], DM: [[.39, .6]], CM: [[.39, .4]], AM: [[.56, .5]], RW: [[.6, .84]], LW: [[.6, .16]], ST: [[.72, .5], [.7, .62]] },
+  '4-3-3': { GK: [[.05, .5]], RB: [[.25, .86]], LB: [[.25, .14]], CB: [[.2, .62], [.2, .38]], DM: [[.37, .5]], CM: [[.45, .7], [.45, .3]], AM: [[.45, .3]], RW: [[.63, .84]], LW: [[.63, .16]], ST: [[.72, .5], [.7, .62]] },
+  '4-4-2 diamond': { GK: [[.05, .5]], RB: [[.25, .86]], LB: [[.25, .14]], CB: [[.2, .62], [.2, .38]], DM: [[.37, .5]], CM: [[.46, .73], [.46, .27], [.55, .5]], AM: [[.55, .5]], RW: [[.7, .62]], LW: [[.7, .38]], ST: [[.72, .4], [.72, .6]] },
+};
+const FALLBACK = { GK: 'GK', RB: 'CB', LB: 'CB', CB: 'CB', DM: 'CM', CM: 'DM', AM: 'CM', RW: 'ST', LW: 'ST', ST: 'RW' };
+function layout(players, formation, team, terr, poss) {
+  const slots = JSON.parse(JSON.stringify(SLOTS[formation] || SLOTS['4-2-3-1']));
+  // whole team shifts up the pitch when it has the ball and territory
+  const push = team === 'home' ? (terr ? (terr.att - terr.def) * 0.22 : 0) + ((poss ?? .5) - .5) * .12 : (terr ? (terr.def - terr.att) * 0.22 : 0) + ((1 - (poss ?? .5)) - .5) * .12;
+  const out = [];
+  for (const p of players) {
+    let s = slots[p.position]?.shift() || slots[FALLBACK[p.position]]?.shift() || [.4, .5];
+    let x = p.position === 'GK' ? s[0] : Math.max(.08, Math.min(.92, s[0] + push));
+    let y = s[1];
+    if (team === 'away') { x = 1 - x; y = 1 - y; }
+    out.push({ ...p, x, y });
+  }
+  return out;
 }
-
-function evHtml(e) {
-  const key = KEY.has(e.type);
-  const team = e.team ? `<span class="tm" style="background:var(--${e.team})"></span>` : '';
-  const pa = e.announcement ? `<div class="pa">PA: ${esc(e.announcement)}</div>` : '';
-  return `<div class="ev ${key ? 'key' : ''}" data-type="${e.type}" data-pa="${e.announcement ? 1 : 0}"><span class="min">${esc(e.display)}</span><span>${ICON[e.type] || '•'}</span><div>${team}${esc(e.text)}${pa}</div></div>`;
-}
-function renderFeed() {
-  const keyOnly = $('keyOnly').checked, paOnly = $('paOnly').checked;
-  const evs = state.events.filter((e) => (!keyOnly || KEY.has(e.type)) && (!paOnly || e.announcement));
-  $('feed').innerHTML = evs.slice().reverse().map(evHtml).join('') || '<div class="sub">Press Play to kick off.</div>';
-  renderDuels();
-}
-
-function statRow(label, h, a, fmt = (x) => x) {
-  const total = (Number(h) || 0) + (Number(a) || 0);
-  const hp = total ? (h / total) * 100 : 50;
-  return `<div class="row"><span class="l">${fmt(h)}</span><div><div class="lbl">${label}</div><div class="split"><div style="width:${hp}%;background:var(--home)"></div><div style="width:${100 - hp}%;background:var(--away)"></div></div></div><span class="r">${fmt(a)}</span></div>`;
-}
-function renderStats() {
+const PX = (x) => 30 + x * 990, PY = (y) => 30 + y * 620;
+let jitterT = 0;
+function renderPitch() {
   const s = state.stats; if (!s) return;
-  const H = s.match.Fulham, A = s.match['Thames Athletic'];
-  const h10 = s.last10.Fulham, a10 = s.last10['Thames Athletic'];
-  const pctf = (x) => (x == null ? '–' : `${x}%`);
-  $('stats').innerHTML = [
-    statRow('Possession', H.possession_pct, A.possession_pct, pctf),
-    statRow('Possession, last 10 min', h10.possession_pct, a10.possession_pct, pctf),
-    statRow('Midfield duels won', H.midfield_duels_won, A.midfield_duels_won),
-    statRow('Midfield duels, last 10 min', h10.midfield_duels_won, a10.midfield_duels_won),
-    statRow('Shots', H.shots, A.shots),
-    statRow('xG', H.xg, A.xg),
-    statRow('Pass accuracy', H.pass_accuracy_pct, A.pass_accuracy_pct, pctf),
-  ].join('');
-  renderMomentum(); renderFatigue();
+  const mid = s.midfield || {};
+  const riskBy = Object.fromEntries((state.moments.at(-1)?.risk || []).map((r) => [r.player, r]));
+  const midNames = new Set([...(mid.home?.players || []), ...(mid.away?.players || [])].map((p) => p.name));
+  const nodes = [];
+  for (const team of ['home', 'away']) {
+    const list = s[team].filter((p) => p.status === 'on_pitch');
+    nodes.push(...layout(list, mid[team]?.formation, team, s.now?.territory, s.now?.fulham_possession).map((p) => ({ ...p, team })));
+  }
+  const g = $('players');
+  const seen = new Set();
+  for (const p of nodes) {
+    const id = 'p-' + p.name.replace(/\W/g, '');
+    seen.add(id);
+    let el = document.getElementById(id);
+    if (!el) {
+      el = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      el.id = id; el.setAttribute('class', 'pl');
+      el.innerHTML = `<circle class="ring" r="21"/><circle class="body" r="16" fill="var(--${p.team})"/><text class="no">${p.number}</text><text class="nm" y="40"></text><text class="tag" y="-28"></text>`;
+      el.style.transform = `translate(${PX(p.x)}px, ${PY(p.y)}px)`;
+      g.appendChild(el);
+    }
+    const jx = Math.sin(jitterT * 1.3 + p.number) * 9, jy = Math.cos(jitterT * 1.1 + p.number * 2) * 9;
+    el.style.transform = `translate(${PX(p.x) + jx}px, ${PY(p.y) + jy}px)`;
+    const col = p.fatigue === 'fresh' ? 'var(--good)' : p.fatigue === 'tiring' ? 'var(--warning)' : 'var(--critical)';
+    el.querySelector('.ring').setAttribute('stroke', col);
+    const r = riskBy[p.name];
+    const alarm = p.team === 'home' && (p.fatigue === 'exhausted' || r?.level === 'high');
+    el.classList.toggle('alarm', alarm);
+    el.querySelector('.nm').textContent = alarm || midNames.has(p.name) ? last(p.name) : '';
+    const tag = el.querySelector('.tag');
+    tag.textContent = alarm ? `⚠ ${Math.round(p.stamina)}%` : '';
+    tag.setAttribute('fill', '#ff6b6b');
+  }
+  for (const el of [...g.children]) if (!seen.has(el.id)) el.remove();
+  // overload zone
+  const ov = mid.overload;
+  $('zone').setAttribute('opacity', ov ? 1 : 0);
+  if (ov) $('zoneLabel').textContent = `${mid[ov].count}v${mid[ov === 'away' ? 'home' : 'away'].count} OVERLOAD`;
 }
-function renderMomentum() {
-  const box = $('momentum');
-  const ms = state.stats.momentum;
-  box.innerHTML = '<div class="mid"></div>' + ms.map((b, k) => {
-    const d = b.fulham_possession_pct - 50; // -50..50
-    const h = Math.min(50, Math.abs(d) * 2.5); // scale so 20pt swing fills the half
-    const bar = d >= 0 ? `<div style="height:${50 - h}%"></div><div class="up" style="height:${h}%"></div><div style="height:50%"></div>`
-                       : `<div style="height:50%"></div><div class="dn" style="height:${h}%"></div>`;
-    return `<div class="b" data-k="${k}">${bar}</div>`;
-  }).join('');
-  box.querySelectorAll('.b').forEach((el) => {
-    el.onmousemove = (ev) => {
-      const b = ms[el.dataset.k];
-      const tip = $('tip');
-      tip.innerHTML = `<b>${b.minutes}'</b><br>Fulham possession ${b.fulham_possession_pct}%<br>Fulham midfield duels won ${b.fulham_midfield_duel_win_pct ?? '–'}%<br>xG ${b.fulham_xg} – ${b.thames_xg}${b.goals.length ? '<br>⚽ ' + b.goals.join(', ') : ''}`;
-      tip.style.display = 'block'; tip.style.left = ev.clientX + 12 + 'px'; tip.style.top = ev.clientY + 12 + 'px';
-    };
-    el.onmouseleave = () => ($('tip').style.display = 'none');
-  });
-}
-// Valorant-style team HUD: every player's stamina as a health bar, midfielders first
-function renderFatigue() {
-  const mid = state.stats.midfield;
-  const col = (f) => (f === 'fresh' ? 'var(--good)' : f === 'tiring' ? 'var(--warning)' : 'var(--critical)');
-  const icon = (f) => (f === 'fresh' ? '✓' : f === 'tiring' ? '▲' : '■');
-  const midNames = (team) => new Set((mid?.[team]?.players || []).map((p) => p.name));
-  const hud = (list, team) => {
-    const mids = midNames(team);
-    return list.filter((p) => p.status === 'on_pitch' && p.position !== 'GK')
-      .sort((a, b) => (mids.has(b.name) - mids.has(a.name)) || a.stamina - b.stamina)
-      .map((p) => `<div class="hp ${mids.has(p.name) ? 'mid' : ''}"><span class="nm">${esc(p.name.split(' ').slice(-1)[0])} <span class="flag">${p.position}${p.yellow_cards ? ' 🟨' : ''}</span></span><span class="flag" style="text-align:right">${icon(p.fatigue)} ${Math.round(p.stamina)}</span><div class="meter"><div style="width:${p.stamina}%;background:${col(p.fatigue)}"></div></div></div>`).join('');
-  };
-  $('hudHome').innerHTML = `<div class="legend"><span><span class="swatch" style="background:var(--home)"></span>Fulham</span></div>` + hud(state.stats.home, 'home');
-  $('hudAway').innerHTML = `<div class="legend"><span><span class="swatch" style="background:var(--away)"></span>Thames Athletic</span></div>` + hud(state.stats.away, 'away');
-  if (mid) $('midHud').innerHTML = `<div>Fulham midfield<br><b style="color:var(--text)">energy ${mid.home.energy}</b> · avg ${mid.home.avg_stamina}</div><div class="vs">${mid.home.count} v ${mid.away.count}</div><div class="r">Thames midfield<br><b style="color:var(--text)">energy ${mid.away.energy}</b> · avg ${mid.away.avg_stamina}</div>`;
-  renderOverload();
-}
-function renderOverload() {
-  const mid = state.stats?.midfield;
-  const el = $('overload');
-  if (!mid || !mid.overload) { el.hidden = true; return; }
-  const big = mid.overload === 'away' ? mid.away : mid.home, small = mid.overload === 'away' ? mid.home : mid.away;
-  el.hidden = false;
-  el.innerHTML = `<span class="big">⚠ ${big.count}v${small.count} midfield overload</span><span class="small">${esc(big.team)} have ${big.count} central midfielders against ${esc(small.team)}'s ${small.count} · midfield energy ${big.energy} v ${small.energy}</span>`;
-}
-
-// Kill-feed style duel feed: winner ⚔ loser
-function renderDuels() {
-  const tm = (team) => `<span class="tm" style="display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;background:var(--${team})"></span>`;
-  const other = (team) => (team === 'home' ? 'away' : 'home');
-  const last = (n) => (n || '').split(' ').slice(-1)[0];
-  const rows = state.events.filter((e) => ['turnover', 'foul', 'goal', 'tackle', 'yellow_card'].includes(e.type) && e.player).slice(-7).reverse().map((e) => {
-    let line;
-    if (e.type === 'turnover') line = `${tm(other(e.team))}<span class="w">${esc(last(e.secondary_name) || 'Thames')}</span><span class="x">⚔ won the ball from</span>${tm(e.team)}${esc(last(e.player_name))}`;
-    else if (e.type === 'goal') line = `${tm(e.team)}<span class="w">${esc(last(e.player_name))}</span><span class="x">⚽ scores${e.secondary_name ? ', assist' : ''}</span>${e.secondary_name ? esc(last(e.secondary_name)) : ''}`;
-    else if (e.type === 'tackle') line = `${tm(e.team)}<span class="w">${esc(last(e.player_name))}</span><span class="x">🛡 wins it back</span>`;
-    else if (e.type === 'yellow_card') line = `${tm(e.team)}<span class="w">${esc(last(e.player_name))}</span><span class="x">🟨 booked</span>`;
-    else line = `${tm(e.team)}<span class="w">${esc(last(e.player_name))}</span><span class="x">✖ fouls</span>${e.secondary_name ? esc(last(e.secondary_name)) : ''}`;
-    return `<div class="duel"><span class="flag">${esc(e.display)}</span><span>${line}</span></div>`;
-  });
-  $('duels').className = ''; $('duels').innerHTML = rows.join('') || '<div class="sub">Duels appear as they happen.</div>';
+// ball wanders where play is; jumps to events
+function moveBall(x, y) { state.ball = { x, y }; $('ball').style.transform = `translate(${PX(x)}px, ${PY(y)}px)`; }
+setInterval(() => {
+  if (!state.clock?.running) return;
+  jitterT += 1; renderPitch();
+  const poss = state.stats?.now?.fulham_possession ?? .5;
+  const team = Math.random() < poss ? 'home' : 'away';
+  const terr = state.stats?.now?.territory || { def: .3, mid: .4, att: .3 };
+  const z = Math.random(); const zone = z < terr.def ? 'def' : z < terr.def + terr.mid ? 'mid' : 'att';
+  const base = { def: .25, mid: .5, att: .75 }[zone];
+  moveBall(Math.max(.05, Math.min(.95, base + (Math.random() - .5) * .2)), .2 + Math.random() * .6);
+}, 1400);
+function ballForEvent(e) {
+  if (!e.team) return;
+  let x = e.type === 'goal' ? .97 : { att: .82, mid: .5, def: .2 }[e.zone] ?? .5;
+  if (e.type === 'turnover') x = { mid: .45, def: .18 }[e.zone] ?? .45; // lost by e.team in its own half/midfield
+  if (e.team === 'away') x = 1 - x;
+  moveBall(x, e.type === 'goal' ? .5 : .3 + Math.random() * .4);
 }
 
-// Round history strip (from ClickHouse materialized views)
-state.rounds = null; state.seenCalls = new Set();
+// ---------------- overlays
+let ovTimer, toastTimer;
+function overlay(big, small, color, ms = 3500) {
+  $('ovBig').textContent = big; $('ovBig').style.color = color; $('ovSmall').textContent = small; $('ovSmall').hidden = !small;
+  $('overlay').classList.add('on'); clearTimeout(ovTimer); ovTimer = setTimeout(() => $('overlay').classList.remove('on'), ms);
+}
+function toast(text, ms = 3000) { $('toast').textContent = text; $('toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), ms); }
+function onLiveEvent(e) {
+  ballForEvent(e);
+  $('ticker').innerHTML = `<b>${esc(e.display)}</b>${esc(e.text)}`;
+  if (e.type === 'goal') overlay('GOAL', `${last(e.player_name)} · ${e.team === 'home' ? 'Fulham' : 'Thames'} ${e.score.home}–${e.score.away}`, e.team === 'home' ? 'var(--home)' : 'var(--away)');
+  else if (e.type === 'substitution') toast(`⇄ ${last(e.player_name)} on · ${last(e.secondary_name)} off`);
+  else if (e.type === 'tactic') toast(`🧠 ${e.team === 'home' ? 'Fulham' : 'Thames'} switch to ${e.formation}`, 4000);
+  else if (e.type === 'yellow_card') toast(`🟨 ${last(e.player_name)} booked`);
+  else if (e.type === 'half_time' || e.type === 'full_time') overlay(e.type === 'half_time' ? 'HALF-TIME' : 'FULL-TIME', '', '#fff');
+}
+
+// ---------------- moment card: headline + 3 chips, text only on demand
+function renderMoment() {
+  const mo = state.moments.at(-1);
+  const box = $('moment');
+  if (!mo) { box.className = 'moment'; $('mWhen').textContent = 'The Moment Machine'; $('mHead').textContent = 'Press Play. It reads the game as it happens.'; $('mChips').innerHTML = ''; $('whyBtn').hidden = true; $('why').hidden = true; $('mSrc').textContent = ''; return; }
+  const c = mo.card || {};
+  const alert = ['warning', 'danger'].includes(c.alert) ? c.alert : '';
+  box.className = `moment ${alert}`;
+  $('mWhen').textContent = `${mo.clock}${alert ? (alert === 'danger' ? ' · ■ DANGER' : ' · ▲ WARNING') : ''}`;
+  $('mHead').textContent = c.headline || '';
+  const s = state.stats;
+  const mid = s?.midfield;
+  const tired = s ? s.home.filter((p) => p.status === 'on_pitch' && p.position !== 'GK').sort((a, b) => a.stamina - b.stamina)[0] : null;
+  const risk = (mo.risk || []).find((r) => r.team === 'Fulham');
+  const chips = [];
+  if (tired) chips.push(['🔋', `${last(tired.name)} stamina`, `${Math.round(tired.stamina)}%`]);
+  if (risk) chips.push(['🩹', `${last(risk.player)} injury risk`, risk.level.toUpperCase()]);
+  if (mid) chips.push(['⚔️', 'Midfield', `${mid.home.count} v ${mid.away.count}`]);
+  $('mChips').innerHTML = chips.map(([i, k, v]) => `<div class="chip"><span class="i">${i}</span><span>${esc(k)}</span><span class="v">${esc(v)}</span></div>`).join('');
+  $('why').innerHTML = [['Fatigue', c.fatigue], ['Injury risk', c.injury_risk], ['Tactics', c.tactics], ['Next', c.watch_for]].filter(([, v]) => v).map(([k, v]) => `<p><b>${k}:</b> ${esc(v)}</p>`).join('');
+  $('whyBtn').hidden = false;
+  const src = mo.sources || {};
+  $('mSrc').textContent = [src.llm === 'modal' ? 'Modal GPU' : 'LLM offline', src.risk_model === 'modal' ? 'Modal risk model' : 'local risk', src.clickhouse ? `ClickHouse ${src.clickhouse.ms} ms` : null].filter(Boolean).join(' · ');
+  if (src.clickhouse?.sql) $('sql').textContent = `-- ${src.clickhouse.rows_read} rows read, ${src.clickhouse.server_ms} ms on the server\n${src.clickhouse.sql}`;
+}
+$('whyBtn').onclick = () => { $('why').hidden = !$('why').hidden; $('whyBtn').textContent = $('why').hidden ? 'Why?' : 'Hide'; };
+
+// ---------------- rounds strip (ClickHouse materialized views)
 const ROUND_LABELS = ['0-5', '5-10', '10-15', '15-20', '20-25', '25-30', '30-35', '35-40', '40-45+', '45-50', '50-55', '55-60', '60-65', '65-70', '70-75', '75-80', '80-85', '85-90+'];
 function renderRounds() {
   const d = state.rounds;
@@ -318,112 +322,90 @@ function renderRounds() {
   $('strip').innerHTML = ROUND_LABELS.map((lbl, k) => {
     const r = byR[k];
     if (!r) return `<div class="rnd empty"><div class="bar" style="background:var(--grid)"></div><div class="ic"></div>${lbl}</div>`;
-    const icons = r.goals.map((g) => (g.team === 'home' ? '⚽' : '<span style="filter:grayscale(1)">⚽</span>')).join('') + (r.warning ? (r.warning === 'danger' ? '■' : '▲') : '');
-    const tip = `${lbl}': won by ${r.winner === 'home' ? 'Fulham' : 'Thames'} · Fulham possession ${r.fulham_possession}% · midfield duels ${r.fulham_duels_won}-${r.thames_duels_won}${r.goals.length ? ' · goals ' + r.goals.map((g) => g.minute).join(', ') : ''}${r.warning ? ' · machine warned' : ''}`;
+    const icons = r.goals.map((g) => (g.team === 'home' ? '⚽' : '<span style="filter:grayscale(1) brightness(.8)">⚽</span>')).join('') + (r.warning ? '<span style="color:var(--warning)">▲</span>' : '');
+    const tip = `${lbl}': ${r.winner === 'home' ? 'Fulham' : 'Thames'} round · Fulham possession ${r.fulham_possession}% · midfield duels ${r.fulham_duels_won}-${r.thames_duels_won}`;
     return `<div class="rnd" data-t="${r.start_t}" title="${esc(tip)}"><div class="bar" style="background:var(--${r.winner})"></div><div class="ic">${icons}</div>${lbl}${calls[k] ? '<span class="ci">CALLED IT</span>' : ''}</div>`;
   }).join('');
   $('strip').querySelectorAll('.rnd[data-t]').forEach((el) => (el.onclick = () => control('seek', Number(el.dataset.t))));
-  $('stripSrc').textContent = d ? (d.source === 'clickhouse' ? `ClickHouse materialized views · ${d.ms} ms · ${d.rows_read} rows` : 'local') : '';
-  // "Called it" banner for a new call
+  $('stripSrc').textContent = d?.source === 'clickhouse' ? `ClickHouse · ${d.ms} ms` : '';
   for (const c of d?.called_it || []) {
-    const key = c.goal_minute;
-    if (state.seenCalls.has(key)) continue;
-    state.seenCalls.add(key);
-    $('calledIt').hidden = false;
-    $('calledIt').textContent = `✓ CALLED IT: the machine warned at ${c.warned_at}${c.flagged ? ` (flagged ${c.flagged})` : ''}, ${c.minutes_before} min before ${c.scorer}'s goal at ${c.goal_minute}.`;
-    clearTimeout(state.calledTimer); state.calledTimer = setTimeout(() => ($('calledIt').hidden = true), 12000);
+    if (state.seenCalls.has(c.goal_minute)) continue;
+    state.seenCalls.add(c.goal_minute);
+    if (state.clock?.running) setTimeout(() => overlay('✓ CALLED IT', `warned at ${c.warned_at}: ${last(c.flagged)} was the weak spot`, 'var(--good)', 5000), 3600);
   }
 }
 
-// moments
-state.moments = [];
-function cardHtml(mo) {
-  const c = mo.card || {};
-  const alert = c.alert === 'danger' || c.alert === 'warning' ? c.alert : '';
-  const row = (k, v) => (v ? `<div class="k"><b>${k}</b><span>${esc(v)}</span></div>` : '');
-  const src = mo.sources || {};
-  return `<div class="when">${esc(mo.clock)} ${alert ? `<span class="badge ${alert}">${alert === 'danger' ? '■ danger' : '▲ warning'}</span>` : ''}</div>
-    <div class="headline">${esc(c.headline || '')}</div>
-    ${row('Fatigue', c.fatigue)}${row('Injury risk', c.injury_risk)}${row('Tactics', c.tactics)}${row('Watch for', c.watch_for)}
-    <div class="chips">
-      <span class="badge">LLM: ${src.llm === 'modal' ? 'Modal GPU' : 'offline, data only'}</span>
-      <span class="badge">Risk model: ${src.risk_model === 'modal' ? 'Modal' : 'local'}</span>
-      <span class="badge">Data: ${src.data === 'clickhouse' && src.clickhouse ? `ClickHouse ${src.clickhouse.ms} ms · ${src.clickhouse.rows_read} rows` : 'local'}</span>
-    </div>
-    ${src.clickhouse?.sql ? `<details class="sql"><summary>Show the ClickHouse query behind this card (materialized view, ${src.clickhouse.server_ms} ms on the server)</summary><pre>${esc(src.clickhouse.sql)}</pre></details>` : ''}`;
+// ---------------- details panel
+function statRow(label, h, a, fmt = (x) => x) {
+  const total = (Number(h) || 0) + (Number(a) || 0), hp = total ? (h / total) * 100 : 50;
+  return `<div class="row"><span class="l">${fmt(h)}</span><div><div class="lbl">${label}</div><div class="split"><div style="width:${hp}%;background:var(--home)"></div><div style="width:${100 - hp}%;background:var(--away)"></div></div></div><span>${fmt(a)}</span></div>`;
 }
-function showMoment(mo) {
-  const alert = mo.card?.alert === 'danger' || mo.card?.alert === 'warning' ? mo.card.alert : '';
-  $('momentCard').className = `card ${alert}`;
-  $('momentCard').innerHTML = cardHtml(mo);
-  const lvl = (l) => (l === 'high' ? '■ high' : l === 'medium' ? '▲ medium' : '✓ low');
-  const col = (l) => (l === 'high' ? 'var(--critical)' : l === 'medium' ? 'var(--warning)' : 'var(--good)');
-  $('riskList').className = '';
-  $('riskList').innerHTML = (mo.risk || []).filter((p) => p.level !== 'low').slice(0, 5).map((p) =>
-    `<div class="risk"><span><span class="tm" style="display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;background:var(--${p.team === 'Fulham' ? 'home' : 'away'})"></span>${esc(p.player)} <span class="flag">${p.position}</span></span><span style="color:${col(p.level)};font-size:13px">${lvl(p.level)} ${p.risk}</span><div class="why">${esc((p.reasons || []).join(' · '))}</div></div>`
-  ).join('') || '<div class="sub">✓ No players flagged.</div>';
-}
-function renderMoments() {
-  const ms = state.moments;
-  if (!ms.length) {
-    $('momentCard').className = 'card';
-    $('momentCard').innerHTML = '<div class="when">Waiting</div><div class="headline">Press Play. The machine explains the game as it happens.</div>';
-    $('history').innerHTML = ''; $('riskList').innerHTML = 'Appears with the first moment.'; $('riskList').className = 'sub';
-    return;
-  }
-  showMoment(ms[ms.length - 1]);
-  $('history').innerHTML = ms.slice(0, -1).reverse().map((mo, k) => `<div data-k="${ms.length - 2 - k}">${esc(mo.clock)} · ${esc(mo.card?.headline || '')}</div>`).join('');
-  $('history').querySelectorAll('div').forEach((el) => (el.onclick = () => showMoment(ms[el.dataset.k])));
+function renderDetails() {
+  const s = state.stats; if (!s) return;
+  const H = s.match.Fulham, A = s.match['Thames Athletic'], h10 = s.last10.Fulham, a10 = s.last10['Thames Athletic'];
+  const pc = (x) => (x == null ? '–' : `${x}%`);
+  $('stats').innerHTML = [statRow('Possession', H.possession_pct, A.possession_pct, pc), statRow('Possession, last 10 min', h10.possession_pct, a10.possession_pct, pc),
+    statRow('Midfield duels won', H.midfield_duels_won, A.midfield_duels_won), statRow('Midfield duels, last 10 min', h10.midfield_duels_won, a10.midfield_duels_won),
+    statRow('Shots', H.shots, A.shots), statRow('xG', H.xg, A.xg)].join('');
+  $('feed').innerHTML = state.events.slice().reverse().map((e) => `<div class="ev"><span class="sub">${esc(e.display)}</span><div>${esc(e.text)}${e.announcement ? `<div class="pa">PA: ${esc(e.announcement)}</div>` : ''}</div></div>`).join('');
 }
 
-// make the call
-$('callBtn').onclick = async () => {
-  $('callBtn').disabled = true; $('callOut').innerHTML = '<div class="thinking on">Starting Modal Sandboxes…</div>';
-  try {
-    const d = await (await fetch('/api/whatif', { method: 'POST' })).json();
-    if (d.error) throw new Error(d.error);
-    const pc = (x) => `${Math.round(x * 100)}%`;
-    $('callOut').innerHTML = `<div class="sub">${esc(d.clock)} · ${d.remaining_minutes} minutes left · ${d.source === 'modal-sandboxes' ? `${d.results.length} Modal Sandboxes` : 'local simulation'}</div>` +
-      d.results.map((r) => r.error ? `<div class="opt">${esc(r.name)}: failed</div>` : `<div class="opt"><div class="nm"><span>${esc(r.name)}</span><span class="flag">Win ${pc(r.win)} · Draw ${pc(r.draw)} · Loss ${pc(r.loss)}</span></div>
-        <div class="wdl"><div style="width:${r.win * 100}%;background:var(--home)" title="Fulham win ${pc(r.win)}"></div><div style="width:${r.draw * 100}%;background:#9c9c9c" title="Draw ${pc(r.draw)}"></div><div style="width:${r.loss * 100}%;background:var(--away)" title="Thames win ${pc(r.loss)}"></div></div></div>`).join('') +
-      `<div class="legend" style="margin-top:6px"><span><span class="swatch" style="background:var(--home)"></span>Fulham win</span><span><span class="swatch" style="background:#9c9c9c"></span>Draw</span><span><span class="swatch" style="background:var(--away)"></span>Thames win</span></div>`;
-  } catch (err) { $('callOut').innerHTML = `<div class="sub">Simulation failed: ${esc(err.message)}</div>`; }
-  $('callBtn').disabled = false;
-};
+// ---------------- clock
+let seeking = false;
+function renderClock(c) {
+  state.clock = c;
+  $('score').textContent = `${c.score.home} – ${c.score.away}`;
+  $('clock').textContent = c.status === 'full_time' ? 'FT' : c.clock;
+  $('play').textContent = c.running ? '⏸ Pause' : '▶ Play';
+  if (!seeking) $('seek').value = c.t;
+  $('seek').max = c.total; $('speed').value = String(c.speed);
+}
 
-// live stream
+// ---------------- live stream
 const es = new EventSource('/api/stream');
 es.addEventListener('sync', (m) => {
-  const d = JSON.parse(m.data); state.events = d.events; state.stats = d.stats; state.moments = d.moments || [];
-  renderClock(d.clock); renderFeed(); renderStats(); renderMoments(); $('callOut').innerHTML = '';
-  state.rounds = null; state.seenCalls = new Set(); $('calledIt').hidden = true; renderRounds();
+  const d = JSON.parse(m.data);
+  state.events = d.events; state.stats = d.stats; state.moments = d.moments || []; state.rounds = null; state.seenCalls = new Set();
+  renderClock(d.clock); renderPitch(); renderMoment(); renderRounds(); renderDetails(); $('callOut').innerHTML = '';
+  const e = d.events.at(-1); $('ticker').innerHTML = e ? `<b>${esc(e.display)}</b>${esc(e.text)}` : 'Press ▶ Play to kick off.';
 });
-es.addEventListener('moment', (m) => { state.moments.push(JSON.parse(m.data)); $('thinking').className = 'thinking'; $('thinking').textContent = ''; renderMoments(); });
-es.addEventListener('thinking', (m) => { const d = JSON.parse(m.data); $('thinking').className = 'thinking on'; $('thinking').textContent = `Reading the game at ${d.clock}…`; });
-es.addEventListener('event', (m) => { state.events.push(JSON.parse(m.data)); renderFeed(); });
+es.addEventListener('event', (m) => { const e = JSON.parse(m.data); state.events.push(e); onLiveEvent(e); });
 es.addEventListener('clock', (m) => renderClock(JSON.parse(m.data)));
-es.addEventListener('stats', (m) => { state.stats = JSON.parse(m.data); renderStats(); });
+es.addEventListener('stats', (m) => { state.stats = JSON.parse(m.data); renderPitch(); renderDetails(); });
+es.addEventListener('moment', (m) => { state.moments.push(JSON.parse(m.data)); $('thinking').className = 'thinking'; $('thinking').textContent = ''; renderMoment(); renderPitch(); });
+es.addEventListener('thinking', () => { $('thinking').className = 'thinking on'; $('thinking').textContent = 'reading the game'; });
+es.addEventListener('rounds', (m) => { const first = !state.rounds; state.rounds = JSON.parse(m.data); if (first) (state.rounds.called_it || []).forEach((c) => state.seenCalls.add(c.goal_minute)); renderRounds(); });
 
-// controls
+// ---------------- controls
 const control = (action, value) => fetch('/api/control', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, value }) });
 $('play').onclick = () => control(state.clock?.running ? 'pause' : 'play');
 $('reset').onclick = () => control('reset');
 $('speed').onchange = (e) => control('speed', e.target.value);
-let seeking = false;
 $('seek').oninput = () => (seeking = true);
 $('seek').onchange = (e) => { seeking = false; control('seek', e.target.value); };
-$('keyOnly').onchange = renderFeed; $('paOnly').onchange = renderFeed;
-es.addEventListener('rounds', (m) => { state.rounds = JSON.parse(m.data); renderRounds(); });
 
-// ask
+// ---------------- make the call: one bar per option, chance Fulham avoid defeat
+$('callBtn').onclick = async () => {
+  $('callBtn').disabled = true; $('callOut').innerHTML = '<div class="thinking on" style="margin-top:8px">simulating each option in its own Modal Sandbox</div>';
+  try {
+    const d = await (await fetch('/api/whatif', { method: 'POST' })).json();
+    if (d.error) throw new Error(d.error);
+    const rs = d.results.filter((r) => !r.error).map((r) => ({ ...r, ok: r.win + r.draw }));
+    const best = rs.slice(1).sort((a, b) => b.ok - a.ok)[0];
+    $('callOut').innerHTML = `<div class="sub" style="margin:8px 0 2px">Chance Fulham avoid defeat · ${d.remaining_minutes} min left</div>` +
+      rs.map((r) => `<div class="opt ${r === best && r.ok > rs[0].ok ? 'best' : ''}"><div class="nm"><span>${esc(r.off ? `${last(r.on)} for ${last(r.off)}` : 'No change')}</span><b>${Math.round(r.ok * 100)}%</b></div><div class="meter"><div style="width:${r.ok * 100}%;background:${r.off ? 'var(--home)' : '#777'}"></div></div></div>`).join('') +
+      `<div class="src">${d.source === 'modal-sandboxes' ? `${rs.length} Modal Sandboxes · 20,000 sims each` : 'local simulation'}</div>`;
+  } catch (err) { $('callOut').innerHTML = `<div class="sub">Simulation failed: ${esc(err.message)}</div>`; }
+  $('callBtn').disabled = false;
+};
+
+// ---------------- ask
 $('askForm').onsubmit = async (e) => {
   e.preventDefault();
   const question = $('q').value.trim(); if (!question) return;
-  $('answer').className = 'answer muted'; $('answer').textContent = 'Thinking…';
+  $('answer').textContent = '…';
   try {
-    const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question }) });
-    const d = await r.json();
-    $('answer').className = d.answer ? 'answer' : 'answer muted';
+    const d = await (await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question }) })).json();
     $('answer').textContent = d.answer || d.error || 'No answer.';
   } catch (err) { $('answer').textContent = 'Request failed: ' + err.message; }
 };
