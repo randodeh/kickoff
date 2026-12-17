@@ -254,6 +254,7 @@ const server = http.createServer(async (req, res) => {
   // ---- the crowd (phones) ----
   if (p === '/play') return serveStatic(res, 'play.html');
   if (p === '/screen') return serveStatic(res, 'index.html'); // stadium big-screen mode
+  if (p === '/stadium') return serveStatic(res, 'stadium.html'); // the stadium big screen: live reactions
   if (p === '/big') return serveStatic(res, 'index.html'); // full big-screen layout with controls
   if (p === '/api/fan/join' && req.method === 'POST') { const b = await readBody(req); return json(res, 200, fans.join(b.name, replay.t)); }
   if (p === '/api/fan/react' && req.method === 'POST') { const b = await readBody(req); return json(res, 200, fans.react(b.fan, b.emoji, replay.t)); }

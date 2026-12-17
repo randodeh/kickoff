@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stadium screen · The Moment Machine</title>
+<link rel="stylesheet" href="/vendor/fonts/fonts.css">
+<link rel="stylesheet" href="/vendor/fa/css/all.min.css">
+<style>
+  :root {
+    color-scheme: dark;
+    --page: #0A0A0B; --panel: #17181B; --panel-2: #222429; --line: #3A3D44;
+    --text: #F5F5F2; --text-2: #B4B7BE; --accent: #FFD400; --on-accent: #0A0A0B;
+    --home: #FFFFFF; --away: #FF7A1A; --yes: #56B4E9; --no: #FF6B9A; --critical: #FF6B9A;
+    --cond: "Lilita One", "Arial Black", system-ui, sans-serif;
+    font-family: "Source Sans 3", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--page); color: var(--text); overflow: hidden; display: grid; grid-template-rows: auto 1fr auto; }
+  .cond { font-family: var(--cond); text-transform: uppercase; letter-spacing: .03em; }
+
+  header { display: flex; justify-content: space-between; align-items: center; padding: 2vh 3vw; }
+  .brand { font-family: var(--cond); font-size: 2vh; letter-spacing: .2em; color: var(--text-2); text-transform: uppercase; }
+  .bug { display: flex; align-items: stretch; font-family: var(--cond); font-size: 4.4vh; }
+  .bug > div { padding: .6vh 1.6vw; display: flex; align-items: center; }
+  .bug .h { background: var(--home); color: var(--on-accent); } .bug .a { background: var(--away); color: var(--on-accent); }
+  .bug .s { background: var(--panel-2); min-width: 9vh; justify-content: center; }
+  .bug .c { background: var(--accent); color: var(--on-accent); }
+  .fans { text-align: right; font-family: var(--cond); font-size: 4vh; line-height: 1; }
+  .fans small { display: block; font-family: inherit; font-size: 1.6vh; letter-spacing: .14em; color: var(--text-2); text-transform: uppercase; }
+
+  main { display: grid; grid-template-columns: 1fr 30vw; gap: 2vw; padding: 0 3vw 2vh; min-height: 0; }
+  .stage { position: relative; background: radial-gradient(ellipse at 50% 120%, #1d1a00 0%, var(--panel) 60%); border: 1px solid #2a2b30; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .stage .k { font-family: var(--cond); font-size: 3vh; letter-spacing: .2em; color: var(--accent); text-transform: uppercase; }
+  .stage .big { font-family: var(--cond); font-size: 9vh; line-height: .95; text-transform: uppercase; margin: 1vh 4vw; }
+  .stage .sub { font-size: 2.6vh; color: var(--text-2); }
+  .stage .count { font-family: var(--cond); font-size: 12vh; color: var(--accent); line-height: 1; }
+  .win { font-size: 26vh; line-height: 1; animation: stamp .7s cubic-bezier(.2, 1.6, .4, 1); }
+  @keyframes stamp { from { transform: scale(2.6); opacity: 0; } }
+  .bars { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1.2vw; width: 80%; margin-top: 3vh; align-items: end; height: 18vh; }
+  .bars div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: .6vh; }
+  .bars .b { width: 100%; background: var(--panel-2); border-top: 4px solid var(--accent); transition: height .5s; min-height: 4px; }
+  .bars .i { font-size: 4vh; } .bars .p { font-family: var(--cond); font-size: 2.4vh; }
+  .rain { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .rain span { position: absolute; bottom: -8vh; font-size: 6vh; animation: rise 3s ease-out forwards; }
+  @keyframes rise { to { transform: translateY(-85vh) scale(1.3); opacity: 0; } }
+
+  aside { display: grid; grid-template-rows: auto auto 1fr; gap: 2vh; min-height: 0; }
+  .card { background: var(--panel); border: 1px solid #2a2b30; padding: 2vh 1.4vw; }
+  .card h2 { margin: 0 0 1.2vh; font-family: var(--cond); font-size: 2vh; letter-spacing: .16em; color: var(--accent); text-transform: uppercase; font-weight: 400; }
+  .qr { display: grid; grid-template-columns: 17vh 1fr; gap: 1.2vw; align-items: center; }
+  .qr img { width: 17vh; height: 17vh; background: #fff; padding: .8vh; image-rendering: pixelated; }
+  .qr b { font-family: var(--cond); font-size: 3.4vh; line-height: 1; display: block; }
+  .qr span { color: var(--text-2); font-size: 1.8vh; word-break: break-all; }
+  .noise { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; height: 3.2vh; }
+  .noise i { background: var(--panel-2); transition: background .4s; }
+  .noise i.on { background: var(--accent); } .noise i.on:nth-child(5) { background: var(--critical); }
+  .lb { list-style: none; margin: 0; padding: 0; }
+  .lb li { display: grid; grid-template-columns: 3vh 1fr auto; gap: .8vw; padding: 1vh 0; border-bottom: 1px solid #2a2b30; font-family: var(--cond); font-size: 2.6vh; text-transform: uppercase; }
+  .lb .r { color: var(--accent); }
+
+  footer { padding: 0 3vw 2.4vh; }
+  .pred { display: none; }
+  .pred.on { display: block; }
+  .pred .q { display: flex; justify-content: space-between; font-family: var(--cond); font-size: 3vh; text-transform: uppercase; margin-bottom: .8vh; }
+  .pred .q span:first-child i { color: var(--accent); }
+  .pred .sp { display: flex; height: 5vh; font-family: var(--cond); font-size: 2.6vh; }
+  .pred .sp div { display: flex; align-items: center; padding: 0 1vw; transition: flex-grow .8s; white-space: nowrap; overflow: hidden; color: var(--on-accent); }
+  .pred .y { background: var(--yes); } .pred .n { background: var(--no); justify-content: flex-end; }
+  .rx-fire { color: #ff7a2f; } .rx-clap { color: #FFD400; } .rx-shock { color: #8fd3ff; } .rx-laugh { color: #ffe066; } .rx-angry { color: #ff5a5a; } .rx-sad { color: #9fb4ff; }
+  @media (prefers-reduced-motion: reduce) { .rain { display: none; } .win { animation: none; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">The Moment Machine · Craven Cottage</div>
+  <div class="bug"><div class="h">Fulham</div><div class="s" id="sc">0 – 0</div><div class="a">Thames</div><div class="c" id="clock">0'</div></div>
+  <div class="fans"><span id="fans">0</span><small>fans playing</small></div>
+</header>
+
+<main>
+  <section class="stage" id="stage" aria-live="polite">
+    <div class="rain" id="rain"></div>
+    <div id="stageBody"><div class="k">Live reactions</div><div class="big">Scan the code.<br>React with the stand.</div><div class="sub">When something big happens, the whole Cottage reacts from their phones.</div></div>
+  </section>
+  <aside>
+    <div class="card"><h2>Scan to play</h2><div class="qr"><img id="qr" alt="QR code to join"><div><b>Predict · React · Make the call</b><span id="url"></span></div></div></div>
+    <div class="card"><h2>Cottage noise <span id="noiseN" style="float:right;color:var(--text-2)"></span></h2><div class="noise" id="noise"><i></i><i></i><i></i><i></i><i></i></div></div>
+    <div class="card" style="overflow:hidden"><h2>Leaderboard</h2><ol class="lb" id="lb"></ol></div>
+  </aside>
+</main>
+
+<footer><div class="pred" id="pred"><div class="q"><span><i class="fa-solid fa-bullseye" aria-hidden="true"></i> <span id="pq"></span></span><span id="pt"></span></div><div class="sp"><div class="y" id="py"></div><div class="n" id="pn"></div></div></div></footer>
+
+<script src="/vendor/qrcode.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const RX = { fire: ['fire', 'Fire'], clap: ['hands-clapping', 'Applause'], shock: ['face-surprise', 'Shocked'], laugh: ['face-laugh-squint', 'Laughing'], angry: ['face-angry', 'Angry'], sad: ['face-sad-tear', 'Gutted'] };
+const rx = (k) => (RX[k] ? `<i class="fa-solid fa-${RX[k][0]} rx-${k}" role="img" aria-label="${RX[k][1]}"></i>` : '');
+const KEYS = Object.keys(RX);
+
+const PLAY = location.origin + '/';
+try { const q = qrcode(0, 'M'); q.addData(PLAY); q.make(); $('qr').src = q.createDataURL(6, 2); } catch {}
+$('url').textContent = PLAY.replace(/^https?:\/\//, '');
+
+function rain(k) {
+  if (!RX[k] || $('rain').childElementCount > 50) return;
+  const el = document.createElement('span');
+  el.innerHTML = rx(k); el.style.left = (3 + Math.random() * 94) + '%'; el.style.animationDuration = (2.2 + Math.random() * 1.5) + 's';
+  $('rain').appendChild(el); setTimeout(() => el.remove(), 4000);
+}
+
+let mode = 'idle', result = null, resultAt = 0;
+function bars(counts) {
+  const total = Object.values(counts || {}).reduce((a, b) => a + b, 0);
+  return `<div class="bars">${KEYS.map((k) => { const n = counts?.[k] || 0, pct = total ? Math.round((100 * n) / total) : 0; return `<div><span class="p">${pct}%</span><div class="b" style="height:${Math.max(3, pct)}%"></div><span class="i">${rx(k)}</span></div>`; }).join('')}</div>`;
+}
+function setStage(html) { if ($('stageBody').dataset.html !== html) { $('stageBody').innerHTML = html; $('stageBody').dataset.html = html; } }
+
+const es = new EventSource('/api/stream');
+es.addEventListener('clock', (m) => { const c = JSON.parse(m.data); $('sc').textContent = `${c.score.home} – ${c.score.away}`; $('clock').textContent = c.status === 'full_time' ? 'FT' : c.clock; });
+es.addEventListener('react', (m) => rain(JSON.parse(m.data).emoji));
+es.addEventListener('reaction-open', () => { mode = 'open'; });
+es.addEventListener('reaction-result', (m) => {
+  const d = JSON.parse(m.data); if (!d.emoji || !d.total) return;
+  mode = 'result'; result = d; resultAt = Date.now();
+  setStage(`<div class="k">${esc(d.label)}</div><div class="win">${rx(d.emoji)}</div><div class="big" style="font-size:7vh">${d.pct}% of ${d.total.toLocaleString('en-GB')} fans</div>${bars(d.counts)}<div class="sub" style="margin-top:2vh">${d.source === 'clickhouse' ? `Counted in ClickHouse in ${d.ms} ms` : ''}</div>`);
+  for (let k = 0; k < 18; k++) setTimeout(() => rain(d.emoji), k * 90);
+});
+es.addEventListener('crowd', (m) => {
+  const c = JSON.parse(m.data);
+  $('fans').textContent = (c.fans || 0).toLocaleString('en-GB');
+  $('noiseN').textContent = `${(c.noise || 0).toLocaleString('en-GB')} taps / 10 s`;
+  [...$('noise').children].forEach((b, k) => b.classList.toggle('on', k < c.level));
+  if (c.level >= 3) for (let k = 0; k < c.level; k++) setTimeout(() => rain(KEYS[Math.floor(Math.random() * KEYS.length)]), k * 150);
+  $('lb').innerHTML = (c.leaderboard || []).map((r, k) => `<li><span class="r">${k + 1}</span><span>${esc(r.fan)}</span><span>${r.points}</span></li>`).join('') || '<li><span class="r">–</span><span>Scan to get on here</span><span></span></li>';
+  const r = c.reaction;
+  if (r && r.status === 'open') {
+    mode = 'open';
+    setStage(`<div class="k"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> React now on your phone</div><div class="big">${esc(r.label)}</div><div class="count">${r.closes_in}</div>${bars(r.counts)}`);
+  } else if (mode === 'result' && Date.now() - resultAt > 20000) {
+    mode = 'idle';
+  }
+  if (mode === 'idle') setStage(`<div class="k">Live reactions</div><div class="big">Scan the code.<br>React with the stand.</div><div class="sub">When something big happens, the whole Cottage reacts from their phones.</div>`);
+  const p = c.prediction;
+  if (p && p.status !== 'resolved') {
+    const tot = p.yes + p.no;
+    $('pred').classList.add('on'); $('pq').textContent = p.question; $('pt').textContent = p.status === 'open' ? `${p.closes_in}s to vote` : 'Votes locked';
+    $('py').style.flexGrow = p.yes || 1; $('pn').style.flexGrow = p.no || 1;
+    $('py').textContent = `YES ${tot ? Math.round((100 * p.yes) / tot) : 0}%`; $('pn').textContent = `${tot ? Math.round((100 * p.no) / tot) : 0}% NO`;
+  } else $('pred').classList.remove('on');
+});
+</script>
+</body>
+</html>
