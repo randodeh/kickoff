@@ -190,6 +190,17 @@
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
   .stats div { background: var(--panel-2); padding: 8px; text-align: center; } .stats b { display: block; font-family: var(--cond); font-size: 22px; } .stats span { font-size: 11px; color: var(--text-2); text-transform: uppercase; letter-spacing: .06em; }
   .gotoplay { width: 100%; margin-top: 10px; }
+  /* on a laptop: the same app, phone-width, centred */
+  @media (min-width: 600px) {
+    body { max-width: 480px; margin: 0 auto; min-height: 100vh; border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+    .tabs { max-width: 480px; margin: 0 auto; }
+    .sheet .card { max-width: 480px; margin: 0 auto; }
+  }
+  .crowdbox { margin-top: 18px; background: var(--panel); border: 1px solid var(--border); padding: 14px; }
+  .crowdbox .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+  .crowdbox .row div { background: var(--panel-2); padding: 10px; } .crowdbox .row b { display: block; font-family: var(--cond); font-size: 28px; line-height: 1; }
+  .crowdbox .row span { font-size: 12px; color: var(--text-2); text-transform: uppercase; letter-spacing: .08em; }
+  .crowdbox .src { font-size: 12px; color: var(--text-3); margin-top: 8px; display: flex; gap: 6px; align-items: center; }
   /* pop-down notifications + screen glow */
   .notes { position: fixed; top: 8px; left: 8px; right: 8px; z-index: 50; display: grid; gap: 6px; pointer-events: none; max-width: 480px; margin: 0 auto; }
   .note-c { pointer-events: auto; display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: center; background: var(--panel-2); border: 1px solid var(--border); border-left: 5px solid var(--accent); padding: 10px 12px; box-shadow: 0 10px 30px color-mix(in srgb, var(--ink) 70%, transparent); animation: drop .35s ease-out; text-align: left; color: var(--text); width: 100%; }
@@ -275,6 +286,13 @@
 
     <div class="reactnow" id="reactnow"><span>React</span><span></span></div>
     <div class="pad" id="pad"></div>
+
+    <div class="crowdbox">
+      <h3 class="sec" style="margin:0"><span><i class="fa-solid fa-people-group" aria-hidden="true"></i> The crowd</span><span id="cbSrc"></span></h3>
+      <div class="row"><div><b id="cbFans">0</b><span>fans playing</span></div><div><b id="cbNoise">0</b><span>taps, last 10 s</span></div></div>
+      <button class="alt" id="standBtn" style="width:100%;background:var(--panel-2);color:var(--text);border:1px solid var(--border);padding:14px;font-family:var(--cond);font-size:18px;text-transform:uppercase"><i class="fa-solid fa-people-group" aria-hidden="true"></i> Fill the stand · 24,000 fans</button>
+      <div class="src"><i class="fa-solid fa-database" aria-hidden="true"></i><span>Every tap is a row in ClickHouse, counted live</span></div>
+    </div>
 
     <div class="rewards">
       <h3>Your matchday rewards <small>example rewards</small></h3>
@@ -600,6 +618,19 @@ function playDot(s) {
   $('playDot').hidden = !needs || tab === 'play';
 }
 
+// ---- the crowd (ClickHouse)
+function renderCrowd(s) {
+  $('cbFans').textContent = (s.fans || 0).toLocaleString('en-GB');
+  $('cbNoise').textContent = (s.noise || 0).toLocaleString('en-GB');
+  $('cbSrc').textContent = s.source === 'clickhouse' && s.ms != null ? `ClickHouse · ${s.ms} ms` : '';
+  if (s.stand_filled) { $('standBtn').disabled = true; $('standBtn').innerHTML = `${ic('check')} Stand is full`; }
+}
+$('standBtn').onclick = async () => {
+  $('standBtn').disabled = true; $('standBtn').innerHTML = `${ic('spinner', '', 'fa-spin')} Filling…`;
+  try { const d = await post('/api/stand', {}); if (d.error) throw new Error(d.error); toast(`${d.fans.toLocaleString('en-GB')} fans in · ${(d.ms / 1000).toFixed(1)} s`); }
+  catch (e) { $('standBtn').disabled = false; $('standBtn').textContent = 'Fill the stand · try again'; }
+};
+
 // ---- kick-off controls for the example match
 const control = (action, value) => post('/api/control', { action, value });
 $('kickoff').onclick = () => control('play');
@@ -655,7 +686,7 @@ async function loop() {
     if (lastPoints != null && pts > lastPoints) $('pts').animate([{ transform: 'scale(1.6)', color: '#fff' }, { transform: 'scale(1)' }], 600);
     lastPoints = pts;
     $('pts').textContent = pts; $('rank').textContent = s.me ? `#${s.me.rank} of ${s.me.of} here` : '';
-    renderLive(s.insight); renderFeed(s.feed); playDot(s); renderDemo(s); notifications(s);
+    renderLive(s.insight); renderFeed(s.feed); playDot(s); renderDemo(s); notifications(s); renderCrowd(s);
     if (!fan) { $('pts').textContent = '–'; $('rank').textContent = 'join to score'; setTimeout(loop, 1000); return; }
     renderStage(); renderReact(); results(); renderRewards(pts); buzz(s);
   } catch {}

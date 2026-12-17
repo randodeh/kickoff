@@ -254,6 +254,7 @@ const server = http.createServer(async (req, res) => {
   // ---- the crowd (phones) ----
   if (p === '/play') return serveStatic(res, 'play.html');
   if (p === '/screen') return serveStatic(res, 'index.html'); // stadium big-screen mode
+  if (p === '/big') return serveStatic(res, 'index.html'); // full big-screen layout with controls
   if (p === '/api/fan/join' && req.method === 'POST') { const b = await readBody(req); return json(res, 200, fans.join(b.name, replay.t)); }
   if (p === '/api/fan/react' && req.method === 'POST') { const b = await readBody(req); return json(res, 200, fans.react(b.fan, b.emoji, replay.t)); }
   if (p === '/api/fan/predict' && req.method === 'POST') { const b = await readBody(req); return json(res, 200, fans.predict(b.fan, b.id, b.choice, replay.t)); }
@@ -269,7 +270,7 @@ const server = http.createServer(async (req, res) => {
 
   if (p === '/api/moment' && req.method === 'POST') { triggerMoment(`Fan asked for an update at ${m.clockAt(replay.t)}`); return json(res, 202, { ok: true }); }
 
-  serveStatic(res, p === '/' ? 'index.html' : p);
+  serveStatic(res, p === '/' ? 'play.html' : p); // the phone app is the main view everywhere
 });
 
 function serveStatic(res, rel) {

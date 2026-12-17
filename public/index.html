@@ -381,8 +381,6 @@ const ic = (n, label, cls = '') => `<i class="fa-solid fa-${n} ${cls}"${label ? 
 const RX = { fire: ['fire', 'Fire'], clap: ['hands-clapping', 'Applause'], shock: ['face-surprise', 'Shocked'], laugh: ['face-laugh-squint', 'Laughing'], angry: ['face-angry', 'Angry'], sad: ['face-sad-tear', 'Gutted'] };
 const rxIcon = (k, cls = '') => (RX[k] ? ic(RX[k][0], RX[k][1], `rx rx-${k} ${cls}`) : '');
 if (location.pathname === '/screen' || new URLSearchParams(location.search).has('screen')) document.body.classList.add('screen');
-// on a phone, the main link opens the phone app (add ?full to see the big screen anyway)
-if (location.pathname === '/' && matchMedia('(max-width: 760px)').matches && !new URLSearchParams(location.search).has('full')) location.replace('/play');
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const last = (n) => (n || '').split(' ').slice(-1)[0];
 let state = { events: [], stats: null, clock: null, moments: [], rounds: null, seenCalls: new Set() };
