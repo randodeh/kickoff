@@ -57,14 +57,16 @@
   .split { display: flex; height: 26px; margin-top: 12px; font-family: var(--cond); font-weight: 700; font-size: 15px; }
   .split div { display: flex; align-items: center; padding: 0 8px; transition: flex-grow .6s; min-width: 0; white-space: nowrap; overflow: hidden; }
   .timer { height: 4px; background: var(--gold); margin-top: 12px; transition: width 1s linear; }
-  .picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+  .picks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .votehint { text-align: center; margin: 0 0 10px; font-weight: 700; font-size: 16px; background: var(--accent); color: var(--on-accent); padding: 8px; }
+  .voted { text-align: center; margin-top: 10px; font-weight: 600; font-size: 15px; }
   .pick { background: var(--page-2); padding: 0 0 8px; text-align: center; border-top: 3px solid var(--line); position: relative; }
   .pick img, .pick .ph { width: 100%; height: 108px; object-fit: cover; display: flex; align-items: center; justify-content: center; font-family: var(--cond); color: var(--text-2); font-size: 16px; text-transform: uppercase; background: var(--panel-2); }
   .pick .l { font-family: var(--cond); font-weight: 700; font-size: 16px; text-transform: uppercase; margin-top: 6px; }
   .pick .s { font-size: 11px; color: var(--text-2); text-transform: uppercase; letter-spacing: .05em; }
   .pick .v { font-family: var(--cond); font-weight: 700; font-size: 22px; color: var(--cream); margin-top: 2px; }
   .pick.mine { border-top-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
-  .pick.mine::after { content: 'YOUR PICK'; position: absolute; top: 6px; left: 50%; transform: translateX(-50%); background: var(--gold); color: var(--on-accent); font-family: var(--cond); font-weight: 700; font-size: 11px; padding: 1px 6px; letter-spacing: .1em; }
+  .pick.mine::after { content: 'YOUR PICK'; position: absolute; top: 96px; left: 50%; transform: translateX(-50%); background: var(--gold); color: var(--on-accent); font-family: var(--cond); font-weight: 700; font-size: 11px; padding: 1px 6px; letter-spacing: .1em; }
   .idle { text-align: center; padding-top: 18px; }
   .idle .e { font-size: 64px; line-height: 1; }
   .idle .t { font-family: var(--cond); font-weight: 700; font-size: 22px; text-transform: uppercase; margin-top: 8px; }
@@ -136,7 +138,7 @@
   /* app shell: four tabs */
   body { padding-bottom: 86px !important; }
   .tab[hidden] { display: none; }
-  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; grid-template-columns: repeat(4, 1fr); background: color-mix(in srgb, var(--page) 94%, transparent); backdrop-filter: blur(8px); border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom); }
+  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; grid-template-columns: repeat(5, 1fr); background: color-mix(in srgb, var(--page) 94%, transparent); backdrop-filter: blur(8px); border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom); }
   .tabs button { background: none; color: var(--text-2); padding: 10px 0 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; letter-spacing: .04em; position: relative; min-height: 60px; }
   .tabs button i { font-size: 21px; }
   .tabs button[aria-current="page"] { color: var(--accent-ink); }
@@ -153,6 +155,27 @@
   .seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--panel); border: 1px solid var(--border); margin-top: 14px; }
   .seg button { background: none; color: var(--text-2); padding: 12px; font-family: var(--cond); font-weight: 700; font-size: 18px; text-transform: uppercase; letter-spacing: .06em; }
   .seg button[aria-pressed="true"] { background: var(--panel-2); color: var(--text); box-shadow: inset 0 -3px 0 var(--accent); }
+  .tpitch { width: 100%; display: block; margin-top: 10px; background: #2E7D32; border-radius: 4px; }
+  .tbattle { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; background: var(--panel); border: 1px solid var(--border); padding: 12px; margin-top: 10px; text-align: center; }
+  .tbattle.bad { border-left: 5px solid var(--critical); }
+  .tbattle b { display: block; font-family: var(--cond); font-size: 44px; line-height: 1; }
+  .tbattle small { font-size: 12px; color: var(--text-2); text-transform: uppercase; letter-spacing: .08em; }
+  .tbattle .vs { font-family: var(--cond); color: var(--text-2); font-size: 18px; }
+  .tmsg { margin-top: 8px; font-weight: 600; } .tmsg.bad { color: var(--critical); }
+  .tl10 { display: grid; gap: 8px; margin-top: 8px; }
+  .tl10 .r { background: var(--panel); border: 1px solid var(--border); padding: 8px 10px; }
+  .tl10 .r .l { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-2); text-transform: uppercase; letter-spacing: .06em; }
+  .tl10 .r .l b { color: var(--text); font-size: 15px; letter-spacing: 0; }
+  .tl10 .sp { display: flex; height: 10px; margin-top: 6px; gap: 2px; } .tl10 .sp div:first-child { background: var(--text); } .tl10 .sp div:last-child { background: var(--away); }
+  .ai-t { background: var(--panel); border: 1px solid var(--border); border-left: 5px solid var(--accent); padding: 12px; margin-top: 10px; font-size: 16px; line-height: 1.45; }
+  .ai-t .k { font-size: 12px; color: var(--text-2); text-transform: uppercase; letter-spacing: .1em; display: flex; gap: 6px; align-items: center; margin-bottom: 4px; }
+  .simbtn { width: 100%; margin-top: 10px; }
+  .simres { display: grid; gap: 6px; margin-top: 10px; }
+  .simres .o { display: grid; grid-template-columns: 46px 1fr auto; gap: 10px; align-items: center; background: var(--panel); border: 1px solid var(--border); padding: 8px 10px; }
+  .simres .o.best { border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+  .simres .o img, .simres .o .noimg { width: 46px; height: 52px; object-fit: cover; background: var(--panel-2); display: flex; align-items: center; justify-content: center; }
+  .simres .o b { font-family: var(--cond); font-size: 30px; }
+  .simres .bar { height: 6px; background: var(--grid); margin-top: 5px; } .simres .bar div { height: 100%; background: var(--text); }
   .sort { display: flex; gap: 6px; margin-top: 10px; align-items: center; font-size: 13px; color: var(--text-2); }
   .sort button { background: var(--panel); border: 1px solid var(--border); color: var(--text); padding: 7px 12px; font-size: 14px; font-weight: 600; border-radius: 999px; }
   .sort button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
@@ -289,6 +312,21 @@
     <div class="note"><i class="fa-solid fa-microchip" aria-hidden="true"></i><span id="injSrc">Injury-risk model on Modal, re-scored every moment</span></div>
 </section>
 
+<section class="tab wrap" id="tab-tactics" aria-label="Tactics" hidden>
+    <h2 class="sec"><span>Shapes on the pitch</span><span id="tClock"></span></h2>
+    <svg class="tpitch" id="tPitch" viewBox="0 0 300 420" role="img" aria-label="Both teams' formations"></svg>
+    <h2 class="sec"><span>Midfield battle</span></h2>
+    <div class="tbattle" id="tBattle"></div>
+    <h2 class="sec"><span>Last 10 minutes</span><span id="tWin"></span></h2>
+    <div class="tl10" id="tL10"></div>
+    <div class="ai-t" id="tAi" hidden></div>
+    <h2 class="sec"><span>Make the call</span><span>Modal Sandboxes</span></h2>
+    <button class="big simbtn" id="simBtn"><i class="fa-solid fa-dice" aria-hidden="true"></i> Simulate the subs on Modal</button>
+    <div class="simres" id="simOut" aria-live="polite"></div>
+    <h2 class="sec"><span>Shape changes</span></h2>
+    <ol class="feed" id="tChanges"></ol>
+</section>
+
 <section class="tab" id="tab-play" aria-label="Play" hidden>
 
 <div id="join" class="wrap">
@@ -329,6 +367,7 @@
   <button data-tab="live" aria-current="page"><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i>Live</button>
   <button data-tab="players"><i class="fa-solid fa-users" aria-hidden="true"></i>Players</button>
   <button data-tab="injury"><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i>Injury</button>
+  <button data-tab="tactics"><i class="fa-solid fa-chess-knight" aria-hidden="true"></i>Tactics</button>
   <button data-tab="play"><i class="fa-solid fa-gamepad" aria-hidden="true"></i>Play<span class="dot" id="playDot" hidden></span></button>
 </nav>
 
@@ -403,11 +442,12 @@ function renderStage() {
     const open = po.status === 'open' && !voted;
     html = `<div class="kicker"><span>${ic('right-left')} Make the call</span><span>${po.status === 'open' ? `${po.closes_in}s` : 'locked'}</span></div>
       <div class="q">Who should come on?</div>
+      ${open ? '<div class="votehint">Tap a player to vote · +150 if the manager agrees</div>' : ''}
       <div class="picks">${po.options.map((o) => `<div class="pick ${voted === o.key ? 'mine' : ''}" data-k="${esc(o.key)}" role="button" tabindex="0" aria-label="${esc(o.on ? `${o.on} on for ${o.off}` : 'No change')}">
         ${o.on_id ? `<img src="/faces/${esc(o.on_id)}.jpg" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ph',textContent:'${esc(last(o.on))}'}))">` : '<div class="ph">No change</div>'}
         <div class="l">${esc(o.on ? last(o.on) : 'Stay')}</div><div class="s">${o.off ? `for ${esc(last(o.off))}` : 'keep the XI'}</div>
         ${open ? '' : `<div class="v">${Math.round((100 * o.votes) / total)}%</div>`}</div>`).join('')}</div>
-      ${open ? '<div class="s" style="text-align:center;margin-top:8px;color:var(--text-2);font-size:13px">TAP A PLAYER · +150 IF THE MANAGER AGREES</div>' : ''}
+      ${voted ? `<div class="voted">${ic('check')} You picked ${esc((po.options.find((o) => o.key === voted)?.on ? last(po.options.find((o) => o.key === voted).on) : 'no change'))} · the manager decides soon</div>` : ''}
       <div class="timer" style="width:${po.status === 'open' ? (po.closes_in / 28) * 100 : 0}%"></div>`;
   } else if (pr && pr.status !== 'resolved') {
     const mine = my.preds[pr.id];
@@ -555,10 +595,62 @@ let tab = 'live';
 function show(t) {
   tab = t;
   for (const b of document.querySelectorAll('.tabs button')) b.toggleAttribute('aria-current', b.dataset.tab === t), b.dataset.tab === t && b.setAttribute('aria-current', 'page');
-  for (const x of ['live', 'players', 'injury', 'play']) $('tab-' + x).hidden = x !== t;
+  for (const x of ['live', 'players', 'injury', 'tactics', 'play']) $('tab-' + x).hidden = x !== t;
   window.scrollTo(0, 0);
   if (t === 'players' || t === 'injury') loadPlayers();
+  if (t === 'tactics') loadTactics();
 }
+
+// ---- tactics
+const ROWS = { GK: 0, CB: 1, LB: 1, RB: 1, DM: 2, CM: 2.6, AM: 3.2, LW: 3.6, RW: 3.6, ST: 4.2 };
+function shape(players, home) {
+  const rows = {};
+  for (const p of players) (rows[ROWS[p.position] ?? 2.5] ??= []).push(p);
+  const order = { LB: 0, LW: 0, CB: 1, DM: 1, CM: 1, AM: 1, ST: 1, RB: 2, RW: 2, GK: 1 };
+  const out = [];
+  for (const [r, ps] of Object.entries(rows)) {
+    ps.sort((a, b) => (order[a.position] ?? 1) - (order[b.position] ?? 1));
+    ps.forEach((p, k) => {
+      const x = 30 + ((k + 1) * 240) / (ps.length + 1);
+      const yy = 20 + Number(r) * 40; // 0..4.2 rows inside a half
+      out.push({ ...p, x: home ? 300 - x : x, y: home ? 420 - yy : yy });
+    });
+  }
+  return out;
+}
+async function loadTactics() {
+  try {
+    const d = await (await fetch('/api/tactics')).json();
+    $('tClock').textContent = d.clock;
+    const dot = (p, team) => `<g><circle cx="${p.x}" cy="${p.y}" r="11" fill="${team === 'home' ? '#FFFFFF' : '#C2410C'}" stroke="#0A0A0B" stroke-width="1.5"/><text x="${p.x}" y="${p.y + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="${team === 'home' ? '#0A0A0B' : '#FFFFFF'}">${p.number}</text></g>`;
+    const midBand = d.overload === 'away' ? '<rect x="10" y="150" width="280" height="120" fill="rgba(194,24,91,.28)" stroke="#C2185B" stroke-dasharray="6 4"/>' : '';
+    $('tPitch').innerHTML = `<rect x="10" y="10" width="280" height="400" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2"/><line x1="10" y1="210" x2="290" y2="210" stroke="rgba(255,255,255,.7)" stroke-width="2"/><circle cx="150" cy="210" r="36" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2"/>${midBand}
+      <text x="16" y="404" font-size="12" fill="#fff" font-weight="700">FULHAM · ${esc(d.home.formation)}</text><text x="16" y="26" font-size="12" fill="#fff" font-weight="700">THAMES · ${esc(d.away.formation)}</text>
+      ${shape(d.away.players, false).map((p) => dot(p, 'away')).join('')}${shape(d.home.players, true).map((p) => dot(p, 'home')).join('')}`;
+    const bad = d.overload === 'away';
+    $('tBattle').className = 'tbattle' + (bad ? ' bad' : '');
+    $('tBattle').innerHTML = `<div><b>${d.home.mid}</b><small>Fulham midfielders</small></div><div class="vs">v</div><div><b>${d.away.mid}</b><small>Thames midfielders</small></div><div class="tmsg ${bad ? 'bad' : ''}" style="grid-column:1/-1">${bad ? `${ic('triangle-exclamation')} Fulham outnumbered in midfield` : d.overload === 'home' ? 'Fulham have the extra man in midfield' : 'Midfield is even'}</div>`;
+    $('tWin').textContent = d.window ? d.window.replace(' (10 minutes)', '') : '';
+    const row = (label, h, a, fmt = (x) => x) => { const tot = (Number(h) || 0) + (Number(a) || 0), hp = tot ? (100 * h) / tot : 50; return `<div class="r"><div class="l"><b>${fmt(h)}</b><span>${label}</span><b>${fmt(a)}</b></div><div class="sp"><div style="flex:${hp}"></div><div style="flex:${100 - hp}"></div></div></div>`; };
+    const H = d.home.last10 || {}, A = d.away.last10 || {};
+    $('tL10').innerHTML = row('Possession', H.possession, A.possession, (x) => `${Math.round(x ?? 0)}%`) + row('Midfield duels won', H.duels_won, A.duels_won) + row('Shots', H.shots, A.shots);
+    if (d.ai) { $('tAi').hidden = false; $('tAi').innerHTML = `<div class="k">${ic('brain')} AI tactics read · ${esc(d.ai_clock)}</div>${esc(d.ai)}`; }
+    $('tChanges').innerHTML = d.changes.length ? d.changes.slice().reverse().map((c) => `<li class="${c.team}"><span class="m">${esc(c.display)}</span><span class="i">${ic('chess-knight')}</span><span class="t">${esc(c.text)}</span></li>`).join('') : '<li><span class="m"></span><span class="i"></span><span class="t">No shape changes yet</span></li>';
+  } catch {}
+}
+setInterval(() => { if (tab === 'tactics') loadTactics(); }, 4000);
+$('simBtn').onclick = async () => {
+  $('simBtn').disabled = true; $('simOut').innerHTML = `<div class="note">${ic('spinner', '', 'fa-spin')} Starting one Modal Sandbox per option, 20,000 simulations each…</div>`;
+  try {
+    const d = await post('/api/whatif', {});
+    if (d.error) throw new Error(d.error);
+    const rs = d.results.filter((r) => !r.error).map((r) => ({ ...r, ok: r.win + r.draw }));
+    const best = rs.slice(1).sort((a, b) => b.ok - a.ok)[0];
+    $('simOut').innerHTML = `<div class="note" style="margin:0">Chance Fulham don't lose</div>` + rs.map((r) => `<div class="o ${r === best && r.ok > rs[0].ok ? 'best' : ''}">${r.on_id ? face({ id: r.on_id }) : `<div class="noimg">${ic('equals')}</div>`}<div><div class="n" style="font-family:var(--cond);font-size:19px;text-transform:uppercase">${r.on ? `${esc(last(r.on))} for ${esc(last(r.off))}` : 'No change'}${r === best && r.ok > rs[0].ok ? ' · best call' : ''}</div><div class="bar"><div style="width:${Math.round(r.ok * 100)}%"></div></div></div><b>${Math.round(r.ok * 100)}%</b></div>`).join('') +
+      `<div class="note">${ic('microchip')} ${d.source === 'modal-sandboxes' ? `${rs.length} Modal Sandboxes · ${(rs.length * 20000).toLocaleString('en-GB')} simulations` : 'Simulated locally'}</div>`;
+  } catch (e) { $('simOut').innerHTML = `<div class="note">Simulation failed: ${esc(e.message)}</div>`; }
+  $('simBtn').disabled = false;
+};
 document.querySelector('.tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) show(b.dataset.tab); };
 
 // ---- live feed

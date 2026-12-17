@@ -76,6 +76,22 @@ function playersPayload() {
   }));
   return { clock: m.clockAt(replay.t), risk_clock: mo?.clock || null, risk_source: mo?.sources?.risk_model || null, players };
 }
+// tactics: shapes, the midfield battle, the last 10 minutes, shape changes and the AI's read
+function tacticsPayload() {
+  const mid = m.getMidfield(replay.t);
+  const l10 = m.getTeamStats(replay.t, { last_minutes: 10 });
+  const pick = (x) => x && { possession: x.possession_pct, duels_won: x.midfield_duels_won, duels_lost: x.midfield_duels_lost, duel_pct: x.midfield_duel_win_pct, shots: x.shots, xg: x.xg };
+  const onPitch = (team) => m.getPlayerStats(replay.t, { team }).players.filter((p) => p.status === 'on_pitch').map((p) => ({ id: p.id, name: p.name, number: p.number, position: p.position, stamina: Math.round(p.stamina) }));
+  const mo = momentLog.at(-1);
+  return {
+    clock: m.clockAt(replay.t), window: l10.window,
+    home: { formation: mid.home.formation, mid: mid.home.count, players: onPitch('home'), last10: pick(l10.Fulham) },
+    away: { formation: mid.away.formation, mid: mid.away.count, players: onPitch('away'), last10: pick(l10['Thames Athletic']) },
+    overload: mid.overload,
+    changes: m.eventsUntil(replay.t).filter((e) => e.type === 'tactic').map((e) => ({ display: e.display, team: e.team, text: e.text })),
+    ai: mo?.card?.tactics || null, ai_clock: mo?.clock || null,
+  };
+}
 const FEED_TYPES = new Set(['goal', 'substitution', 'yellow_card', 'tactic', 'half_time', 'full_time', 'kick_off']);
 function feedPayload() {
   return m.eventsUntil(replay.t).filter((e) => FEED_TYPES.has(e.type) || (e.type === 'turnover' && e.team === 'home' && e.secondary))
@@ -262,6 +278,7 @@ const server = http.createServer(async (req, res) => {
   if (p === '/api/fan/vote' && req.method === 'POST') { const b = await readBody(req); return json(res, 200, fans.vote(b.fan, b.id, b.key, replay.t)); }
   if (p === '/api/fan/me') return json(res, 200, fans.me(url.searchParams.get('fan')) || { error: 'unknown fan' });
   if (p === '/api/players') return json(res, 200, playersPayload());
+  if (p === '/api/tactics') return json(res, 200, tacticsPayload());
   if (p === '/api/crowd') { // phones poll this; served from the 1-second snapshot
     phonesAt = Date.now();
     if (!lastCrowd || Date.now() - lastCrowdAt > 3000) await refreshCrowd();
