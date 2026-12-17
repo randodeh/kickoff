@@ -153,6 +153,9 @@
   .seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--panel); border: 1px solid var(--border); margin-top: 14px; }
   .seg button { background: none; color: var(--text-2); padding: 12px; font-family: var(--cond); font-weight: 700; font-size: 18px; text-transform: uppercase; letter-spacing: .06em; }
   .seg button[aria-pressed="true"] { background: var(--panel-2); color: var(--text); box-shadow: inset 0 -3px 0 var(--accent); }
+  .sort { display: flex; gap: 6px; margin-top: 10px; align-items: center; font-size: 13px; color: var(--text-2); }
+  .sort button { background: var(--panel); border: 1px solid var(--border); color: var(--text); padding: 7px 12px; font-size: 14px; font-weight: 600; border-radius: 999px; }
+  .sort button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
   .plist { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
   .prow { width: 100%; display: grid; grid-template-columns: 46px 1fr auto; gap: 10px; align-items: center; background: var(--panel); border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
   .prow.off { opacity: .55; }
@@ -275,6 +278,7 @@
 
 <section class="tab wrap" id="tab-players" aria-label="Players" hidden>
     <div class="seg"><button data-team="home" aria-pressed="true">Fulham</button><button data-team="away" aria-pressed="false">Thames</button></div>
+    <div class="sort" id="sort"><span>Sort</span><button data-sort="number" aria-pressed="true">Number</button><button data-sort="risk" aria-pressed="false">Injury risk</button><button data-sort="energy" aria-pressed="false">Energy</button></div>
     <ul class="plist" id="plist"></ul>
     <div class="note"><i class="fa-solid fa-hand-pointer" aria-hidden="true"></i>Tap a player for their full analysis</div>
 </section>
@@ -576,7 +580,7 @@ function renderFeed(list) {
 }
 
 // ---- players + injury
-let roster = null, team = 'home', playersAt = 0;
+let roster = null, team = 'home', playersAt = 0, sortBy = 'number';
 const face = (p, cls = '') => `<img src="/faces/${esc(p.id)}.jpg" alt="" class="${cls}" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'noimg'}))">`;
 const POS = { GK: 'Goalkeeper', CB: 'Centre-back', LB: 'Left-back', RB: 'Right-back', DM: 'Holding mid', CM: 'Central mid', AM: 'Attacking mid', LW: 'Left wing', RW: 'Right wing', ST: 'Striker' };
 const ebar = (st) => `<div class="ebar ${st < 45 ? 'low' : st < 65 ? 'mid' : ''}" role="img" aria-label="Energy ${st}%">${Array.from({ length: 10 }, (_, k) => `<i class="${k < Math.round(st / 10) ? 'on' : ''}"></i>`).join('')}</div>`;
@@ -588,7 +592,8 @@ async function loadPlayers(force) {
 function renderPlayers() {
   if (!roster) return;
   const ps = roster.players;
-  const mine = ps.filter((p) => p.team === team).sort((a, b) => (a.status !== 'on_pitch') - (b.status !== 'on_pitch') || (a.number - b.number));
+  const by = { number: (a, b) => a.number - b.number, risk: (a, b) => (b.risk?.score ?? -1) - (a.risk?.score ?? -1), energy: (a, b) => a.stamina - b.stamina }[sortBy];
+  const mine = ps.filter((p) => p.team === team).sort((a, b) => (a.status !== 'on_pitch') - (b.status !== 'on_pitch') || by(a, b) || a.number - b.number);
   const ph = mine.map((p) => `<li><button class="prow ${p.status === 'on_pitch' ? '' : 'off'}" data-id="${p.id}">${face(p)}<div><div class="n">${esc(p.name)}</div><div class="p">#${p.number} · ${POS[p.position] || p.position}${p.status === 'on_pitch' ? '' : p.status === 'substituted_off' ? ' · subbed off' : ' · bench'}${p.yellow ? ' · ' + ic('square', 'Booked', 'ycard') : ''}</div>${p.status === 'on_pitch' ? ebar(p.stamina) : ''}</div><div>${p.status === 'on_pitch' ? pill(p.risk) : ''}</div></button></li>`).join('');
   if ($('plist').dataset.html !== ph) { $('plist').innerHTML = ph; $('plist').dataset.html = ph; }
   const ranked = ps.filter((p) => p.status === 'on_pitch' && p.risk && p.position !== 'GK').sort((a, b) => b.risk.score - a.risk.score);
@@ -598,6 +603,7 @@ function renderPlayers() {
   $('injClock').textContent = roster.risk_clock ? `scored at ${roster.risk_clock}` : '';
   $('injSrc').textContent = roster.risk_source === 'modal' ? 'Injury-risk model on Modal, re-scored every moment' : 'Injury-risk model, re-scored every moment';
 }
+$('sort').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; sortBy = b.dataset.sort; for (const x of $('sort').querySelectorAll('button')) x.setAttribute('aria-pressed', String(x === b)); renderPlayers(); };
 document.querySelector('.seg').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; team = b.dataset.team; for (const x of document.querySelectorAll('.seg button')) x.setAttribute('aria-pressed', String(x === b)); renderPlayers(); };
 for (const id of ['plist', 'ilist']) $(id).onclick = (e) => { const b = e.target.closest('[data-id]'); if (b) openPlayer(b.dataset.id); };
 function spark(vals) {
