@@ -7,6 +7,7 @@ Three pieces:
 
 Deploy:   modal deploy modal_app.py
 Keep the GPU warm for the demo:   KEEP_WARM=1 modal deploy modal_app.py
+Without a GPU (no payment method yet):   SKIP_GPU=1 modal deploy modal_app.py
 Then copy the three URLs it prints into .env (see .env.example).
 """
 
@@ -19,6 +20,7 @@ import modal
 APP_NAME = "moment-machine"
 MODEL = os.environ.get("MOMENT_MODEL", "Qwen/Qwen2.5-7B-Instruct")
 KEEP_WARM = int(os.environ.get("KEEP_WARM", "0"))
+GPU = os.environ.get("MOMENT_GPU", "L40S")  # A10G also fits the 7B model
 
 app = modal.App(APP_NAME)
 
@@ -31,16 +33,6 @@ hf_cache = modal.Volume.from_name("hf-cache", create_if_missing=True)
 vllm_cache = modal.Volume.from_name("vllm-cache", create_if_missing=True)
 
 
-@app.function(
-    image=vllm_image,
-    gpu="L40S",
-    scaledown_window=20 * 60,
-    timeout=20 * 60,
-    min_containers=KEEP_WARM,
-    volumes={"/root/.cache/huggingface": hf_cache, "/root/.cache/vllm": vllm_cache},
-)
-@modal.concurrent(max_inputs=16)
-@modal.web_server(port=8000, startup_timeout=15 * 60)
 def llm():
     cmd = [
         "vllm", "serve", MODEL,
@@ -50,6 +42,17 @@ def llm():
         "--gpu-memory-utilization", "0.90",
     ]
     subprocess.Popen(cmd)
+
+
+if os.environ.get("SKIP_GPU") != "1":  # SKIP_GPU=1 deploys only the CPU pieces
+    llm = app.function(
+        image=vllm_image,
+        gpu=GPU,
+        scaledown_window=20 * 60,
+        timeout=20 * 60,
+        min_containers=KEEP_WARM,
+        volumes={"/root/.cache/huggingface": hf_cache, "/root/.cache/vllm": vllm_cache},
+    )(modal.concurrent(max_inputs=16)(modal.web_server(port=8000, startup_timeout=15 * 60)(llm)))
 
 
 # ---------------------------------------------------------------- injury-risk model
