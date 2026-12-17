@@ -329,7 +329,7 @@
 </section>
 
 <section class="tab wrap" id="tab-tactics" aria-label="Tactics" hidden>
-    <h2 class="sec"><span>Shapes on the pitch</span><span id="tClock"></span></h2>
+    <h2 class="sec"><span>Shapes on the pitch · HP = energy</span><span id="tClock"></span></h2>
     <svg class="tpitch" id="tPitch" viewBox="0 0 300 420" role="img" aria-label="Both teams' formations"></svg>
     <h2 class="sec"><span>Midfield battle</span></h2>
     <div class="tbattle" id="tBattle"></div>
@@ -647,7 +647,8 @@ async function loadTactics() {
   try {
     const d = await (await fetch('/api/tactics')).json();
     $('tClock').textContent = d.clock;
-    const dot = (p, team) => `<g><circle cx="${p.x}" cy="${p.y}" r="11" fill="${team === 'home' ? '#FFFFFF' : '#C2410C'}" stroke="#0A0A0B" stroke-width="1.5"/><text x="${p.x}" y="${p.y + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="${team === 'home' ? '#0A0A0B' : '#FFFFFF'}">${p.number}</text></g>`;
+    const hp = (p) => { const w = 26, c = p.stamina < 45 ? '#FF6B9A' : p.stamina < 65 ? '#FFC20A' : '#FFFFFF'; return `<rect x="${p.x - w / 2}" y="${p.y - 21}" width="${w}" height="5" fill="rgba(0,0,0,.55)"/><rect x="${p.x - w / 2}" y="${p.y - 21}" width="${(w * p.stamina) / 100}" height="5" fill="${c}"/>${p.stamina < 60 ? `<text x="${p.x}" y="${p.y - 25}" text-anchor="middle" font-size="10" font-weight="700" fill="${c}" stroke="#0A0A0B" stroke-width="3" paint-order="stroke">${p.stamina}%</text>` : ''}`; };
+    const dot = (p, team) => `<g aria-label="${esc(p.name)}, ${p.stamina}% energy">${hp(p)}<circle cx="${p.x}" cy="${p.y}" r="11" fill="${team === 'home' ? '#FFFFFF' : '#C2410C'}" stroke="#0A0A0B" stroke-width="1.5"/><text x="${p.x}" y="${p.y + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="${team === 'home' ? '#0A0A0B' : '#FFFFFF'}">${p.number}</text></g>`;
     const midBand = d.overload === 'away' ? '<rect x="10" y="150" width="280" height="120" fill="rgba(194,24,91,.28)" stroke="#C2185B" stroke-dasharray="6 4"/>' : '';
     $('tPitch').innerHTML = `<rect x="10" y="10" width="280" height="400" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2"/><line x1="10" y1="210" x2="290" y2="210" stroke="rgba(255,255,255,.7)" stroke-width="2"/><circle cx="150" cy="210" r="36" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2"/>${midBand}
       <text x="16" y="404" font-size="12" fill="#fff" font-weight="700">FULHAM · ${esc(d.home.formation)}</text><text x="16" y="26" font-size="12" fill="#fff" font-weight="700">THAMES · ${esc(d.away.formation)}</text>
