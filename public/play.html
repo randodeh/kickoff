@@ -262,6 +262,17 @@
   .rx-fire { color: #D9480F; } .rx-clap { color: #A16207; } .rx-shock { color: #1F6FB2; } .rx-laugh { color: #A16207; } .rx-angry { color: #C2185B; } .rx-sad { color: #4C5FD5; }
   .ycard { color: #E0A800; -webkit-text-stroke: 1px #7A5A00; }
   .prow, .irow, .live, .stage, .rewards, .crowdbox { box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 8%, transparent); }
+  /* first-open intro */
+  .intro { position: fixed; inset: 0; z-index: 60; background: var(--page); display: flex; flex-direction: column; justify-content: center; padding: 28px 24px calc(28px + env(safe-area-inset-bottom)); text-align: center; }
+  .intro[hidden] { display: none; }
+  .intro .ic { width: 96px; height: 96px; margin: 0 auto 22px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: flex; align-items: center; justify-content: center; font-size: 42px; }
+  .intro .st { font-size: 13px; letter-spacing: .18em; text-transform: uppercase; color: var(--text-2); font-weight: 700; }
+  .intro h2 { font-family: var(--cond); font-size: 36px; line-height: 1; text-transform: uppercase; margin: 10px 0 12px; font-weight: 400; }
+  .intro p { font-size: 18px; line-height: 1.45; color: var(--text-2); margin: 0 auto; max-width: 340px; }
+  .intro .dots { display: flex; gap: 8px; justify-content: center; margin: 28px 0 18px; }
+  .intro .dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); } .intro .dots i.on { background: var(--text); width: 26px; border-radius: 5px; }
+  .intro .row { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; max-width: 360px; margin: 0 auto; width: 100%; }
+  .intro .skip { background: none; color: var(--text-2); font-weight: 600; font-size: 16px; padding: 14px; }
   .toast { position: fixed; left: 50%; top: 70px; transform: translate(-50%, -20px); opacity: 0; transition: all .35s; background: var(--gold); color: var(--on-accent); font-family: var(--cond); font-weight: 700; font-size: 26px; padding: 10px 24px; text-transform: uppercase; letter-spacing: .05em; z-index: 30; white-space: nowrap; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
   .toast.on { opacity: 1; transform: translate(-50%, 0); }
   .toast.bad { background: var(--line); color: var(--cream); }
@@ -378,6 +389,11 @@
 
 <div class="notes" id="notes" aria-live="polite"></div>
 <div class="glow" id="glow" aria-hidden="true"></div>
+<div class="intro" id="intro" role="dialog" aria-modal="true" aria-labelledby="inT" hidden>
+  <div class="ic" id="inI"></div><div class="st" id="inS"></div><h2 id="inT"></h2><p id="inP"></p>
+  <div class="dots" id="inD"></div>
+  <div class="row"><button class="skip" id="inSkip">Skip</button><button class="big" id="inNext">Next</button></div>
+</div>
 <div class="toast" id="toast" role="status"></div>
 <div class="sr-only" id="sr" aria-live="assertive"></div>
 <div class="flash" id="flash"><div class="b" id="flB"></div><div class="s" id="flS"></div></div>
@@ -812,6 +828,25 @@ async function loop() {
   } catch {}
   setTimeout(loop, 1000);
 }
+
+// ---- quick intro, first open only
+const STEPS = [
+  ['tower-broadcast', 'Live', 'What matters right now', 'AI on Modal calls the match live: who is tiring, who might get injured, and where the game is being won.'],
+  ['users', 'Players & Injury', 'Tap any player', 'See every player\'s energy, injury risk and stats. The Injury tab ranks who is most at risk.'],
+  ['chess-knight', 'Tactics', 'Be the manager', 'See both teams\' shapes, then ask Modal who should come on. Each option is simulated 20,000 times.'],
+  ['gamepad', 'Play', 'Predict, react, win', 'Call goals, react with the stand and vote on subs. Points unlock a free drink, shop discounts and money off your next ticket.'],
+];
+let step = 0;
+function drawIntro() {
+  const [icon, st, t, p] = STEPS[step];
+  $('inI').innerHTML = ic(icon); $('inS').textContent = `${step + 1} of ${STEPS.length} · ${st}`; $('inT').textContent = t; $('inP').textContent = p;
+  $('inD').innerHTML = STEPS.map((_, k) => `<i class="${k === step ? 'on' : ''}"></i>`).join('');
+  $('inNext').textContent = step === STEPS.length - 1 ? "Let's go" : 'Next';
+}
+function endIntro() { $('intro').hidden = true; localStorage.setItem('mm_intro', '1'); }
+$('inNext').onclick = () => { if (step < STEPS.length - 1) { step++; drawIntro(); } else endIntro(); };
+$('inSkip').onclick = endIntro;
+if (!localStorage.getItem('mm_intro') || new URLSearchParams(location.search).has('intro')) { drawIntro(); $('intro').hidden = false; $('inNext').focus(); }
 
 if (fan) start();
 loop();
