@@ -125,6 +125,9 @@
   .live.alert .lv-k { color: var(--critical); }
   .lv-h { font-family: var(--cond); font-weight: 700; font-size: 28px; line-height: 1.02; text-transform: uppercase; margin: 8px 0 12px; }
   .lv-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .lv-t { cursor: pointer; position: relative; }
+  .lv-t::after { content: '\203A'; position: absolute; right: 8px; top: 6px; color: var(--text-3); font-size: 18px; }
+  .lv-t:active { transform: scale(.97); }
   .lv-t { background: var(--panel-2); padding: 8px; border-left: 3px solid var(--line); min-width: 0; }
   .lv-t.bad { border-left-color: var(--critical); }
   .lv-t .l { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-2); display: flex; gap: 5px; align-items: center; }
@@ -588,6 +591,9 @@ function renderLive(i) {
   }
   $('lvSrc').textContent = i.on_modal === false ? 'AI offline · live data only' : 'Qwen 14B on a Modal GPU · injury-risk model on Modal';
 }
+// tap a tile for the detail
+const tileGo = { lvF: () => { show('players'); sortBy = 'energy'; for (const x of $('sort').querySelectorAll('button')) x.setAttribute('aria-pressed', String(x.dataset.sort === 'energy')); renderPlayers(); }, lvR: () => show('injury'), lvT: () => show('tactics') };
+for (const [id, go] of Object.entries(tileGo)) { const el = $(id); el.setAttribute('role', 'button'); el.tabIndex = 0; el.onclick = go; el.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; }
 $('lvWhy').onclick = () => { const open = $('lvBody').hidden; $('lvBody').hidden = !open; $('lvWhy').setAttribute('aria-expanded', String(open)); $('lvWhy').innerHTML = open ? `Hide ${ic('chevron-up')}` : `Why? ${ic('chevron-down')}`; };
 
 // ---- tabs
