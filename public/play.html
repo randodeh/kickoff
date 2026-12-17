@@ -272,6 +272,8 @@
   .intro .dots { display: flex; gap: 8px; justify-content: center; margin: 28px 0 18px; }
   .intro .dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); } .intro .dots i.on { background: var(--text); width: 26px; border-radius: 5px; }
   .intro .row { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; max-width: 360px; margin: 0 auto; width: 100%; }
+  .introx { position: absolute; top: 14px; right: 14px; width: 48px; height: 48px; background: var(--panel-2); color: var(--text); font-size: 22px; border-radius: 50%; }
+  @media (min-width: 600px) { .intro { left: calc(50% - 210px) !important; right: auto !important; width: 420px; } }
   .intro .skip { background: none; color: var(--text-2); font-weight: 600; font-size: 16px; padding: 14px; }
   .toast { position: fixed; left: 50%; top: 70px; transform: translate(-50%, -20px); opacity: 0; transition: all .35s; background: var(--gold); color: var(--on-accent); font-family: var(--cond); font-weight: 700; font-size: 26px; padding: 10px 24px; text-transform: uppercase; letter-spacing: .05em; z-index: 30; white-space: nowrap; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
   .toast.on { opacity: 1; transform: translate(-50%, 0); }
@@ -390,9 +392,10 @@
 <div class="notes" id="notes" aria-live="polite"></div>
 <div class="glow" id="glow" aria-hidden="true"></div>
 <div class="intro" id="intro" role="dialog" aria-modal="true" aria-labelledby="inT" hidden>
+  <button class="introx" id="inX" aria-label="Close instructions"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
   <div class="ic" id="inI"></div><div class="st" id="inS"></div><h2 id="inT"></h2><p id="inP"></p>
   <div class="dots" id="inD"></div>
-  <div class="row"><button class="skip" id="inSkip">Skip</button><button class="big" id="inNext">Next</button></div>
+  <div class="row"><button class="skip" id="inSkip">Close</button><button class="big" id="inNext">Next</button></div>
 </div>
 <div class="toast" id="toast" role="status"></div>
 <div class="sr-only" id="sr" aria-live="assertive"></div>
@@ -833,7 +836,7 @@ async function loop() {
 const STEPS = [
   ['tower-broadcast', 'Live', 'What matters right now', 'AI on Modal calls the match live: who is tiring, who might get injured, and where the game is being won.'],
   ['users', 'Players & Injury', 'Tap any player', 'See every player\'s energy, injury risk and stats. The Injury tab ranks who is most at risk.'],
-  ['chess-knight', 'Tactics', 'Be the manager', 'See both teams\' shapes, then ask Modal who should come on. Each option is simulated 20,000 times.'],
+  ['chess-knight', 'Tactics', 'Know who to bring on', 'See both teams\' shapes and where the game is being lost. Modal simulates every substitution 20,000 times, so the coach knows who to put on.'],
   ['gamepad', 'Play', 'Predict, react, win', 'Call goals, react with the stand and vote on subs. Points unlock a free drink, shop discounts and money off your next ticket.'],
 ];
 let step = 0;
@@ -845,7 +848,8 @@ function drawIntro() {
 }
 function endIntro() { $('intro').hidden = true; localStorage.setItem('mm_intro', '1'); }
 $('inNext').onclick = () => { if (step < STEPS.length - 1) { step++; drawIntro(); } else endIntro(); };
-$('inSkip').onclick = endIntro;
+$('inSkip').onclick = endIntro; $('inX').onclick = endIntro;
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('intro').hidden) endIntro(); });
 if (!localStorage.getItem('mm_intro') || new URLSearchParams(location.search).has('intro')) { drawIntro(); $('intro').hidden = false; $('inNext').focus(); }
 
 if (fan) start();
