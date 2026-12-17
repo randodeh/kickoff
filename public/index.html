@@ -59,6 +59,31 @@
   .momentum .mid { position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid #474747; }
   .tip { position: fixed; pointer-events: none; background: #000; border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 12px; display: none; z-index: 10; }
   .sub { font-size: 12px; color: var(--text-2); margin-top: 4px; }
+  .hero { grid-column: 1 / -1; display: grid; grid-template-columns: 3fr 2fr; gap: 16px; }
+  @media (max-width: 900px) { .hero { grid-template-columns: 1fr; } }
+  .card { border-left: 4px solid var(--text-2); padding-left: 14px; }
+  .card.warning { border-left-color: var(--warning); } .card.danger { border-left-color: var(--critical); }
+  .card .when { font-size: 13px; color: var(--text-2); }
+  .card .headline { font-size: 24px; font-weight: 700; margin: 4px 0 10px; line-height: 1.25; }
+  .card .k { display: grid; grid-template-columns: 96px 1fr; gap: 8px; font-size: 15px; line-height: 1.45; padding: 3px 0; }
+  .card .k b { color: var(--text-2); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; padding-top: 2px; }
+  .badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-2); margin-right: 6px; }
+  .badge.danger { color: #fff; background: var(--critical); border-color: var(--critical); }
+  .badge.warning { color: #0b0b0b; background: var(--warning); border-color: var(--warning); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .thinking { color: var(--text-2); font-size: 13px; min-height: 18px; }
+  .thinking.on::before { content: '● '; color: var(--warning); animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .2; } }
+  .history { margin-top: 12px; max-height: 160px; overflow-y: auto; font-size: 13px; color: var(--text-2); }
+  .history div { padding: 3px 0; border-top: 1px solid var(--grid); cursor: pointer; } .history div:hover { color: var(--text); }
+  .risk { display: grid; grid-template-columns: 1fr 70px; gap: 6px; font-size: 14px; padding: 4px 0; border-bottom: 1px solid var(--grid); }
+  .risk .why { grid-column: 1 / -1; font-size: 12px; color: var(--text-2); margin-top: -2px; }
+  .call { margin-top: 6px; }
+  .call .opt { margin: 8px 0; font-size: 14px; }
+  .call .opt .nm { display: flex; justify-content: space-between; margin-bottom: 3px; }
+  .wdl { display: flex; height: 10px; gap: 2px; } .wdl div { border-radius: 3px; }
+  .primary { background: #fff; color: #0b0b0b; font-weight: 700; border-color: #fff; }
+  .primary:hover { background: #ddd; }
 </style>
 </head>
 <body>
@@ -81,14 +106,27 @@
 </header>
 
 <main>
-  <section class="ask">
-    <h2>Ask the analyst</h2>
-    <form id="askForm">
-      <input type="text" id="q" placeholder="Why did we lose the midfield? Who should come on next?" autocomplete="off">
-      <button type="submit">Ask</button>
-    </form>
-    <div class="answer muted" id="answer">Answers appear here.</div>
-  </section>
+  <div class="hero">
+    <section>
+      <h2>The Moment Machine</h2>
+      <div class="thinking" id="thinking"></div>
+      <div id="momentCard" class="card"><div class="when">Waiting for kick-off</div><div class="headline">Press Play. The machine explains the game as it happens.</div></div>
+      <div class="history" id="history"></div>
+      <form id="askForm" style="display:flex;gap:8px;margin-top:12px">
+        <input type="text" id="q" placeholder="Ask: why are we losing the midfield? Who should come on?" autocomplete="off" style="flex:1">
+        <button type="submit">Ask</button>
+      </form>
+      <div class="answer muted" id="answer"></div>
+    </section>
+    <section>
+      <h2>Injury risk now</h2>
+      <div id="riskList" class="sub">Appears with the first moment.</div>
+      <h2 style="margin-top:16px">Make the call</h2>
+      <div class="sub">Pick the sub you'd make. Each option is simulated 20,000 times in its own Modal Sandbox.</div>
+      <button class="primary" id="callBtn" style="margin-top:8px">Simulate the subs</button>
+      <div class="call" id="callOut"></div>
+    </section>
+  </div>
 
   <section>
     <h2>Live feed</h2>
@@ -198,9 +236,70 @@ function renderFatigue() {
   $('fatigue').innerHTML = list.map((p) => `<div class="pl"><span class="no">${p.number}</span><span>${esc(p.name)} <span class="flag">${p.position}${p.yellow_cards ? ' 🟨' : ''}</span></span><div class="meter" title="${p.stamina}"><div style="width:${p.stamina}%;background:${col(p.fatigue)}"></div></div><span class="flag">${Math.round(p.stamina)} ${icon(p.fatigue)}</span></div>`).join('');
 }
 
+// moments
+state.moments = [];
+function cardHtml(mo) {
+  const c = mo.card || {};
+  const alert = c.alert === 'danger' || c.alert === 'warning' ? c.alert : '';
+  const row = (k, v) => (v ? `<div class="k"><b>${k}</b><span>${esc(v)}</span></div>` : '');
+  const src = mo.sources || {};
+  return `<div class="when">${esc(mo.clock)} ${alert ? `<span class="badge ${alert}">${alert === 'danger' ? '■ danger' : '▲ warning'}</span>` : ''}</div>
+    <div class="headline">${esc(c.headline || '')}</div>
+    ${row('Fatigue', c.fatigue)}${row('Injury risk', c.injury_risk)}${row('Tactics', c.tactics)}${row('Watch for', c.watch_for)}
+    <div class="chips">
+      <span class="badge">LLM: ${src.llm === 'modal' ? 'Modal GPU' : 'offline, data only'}</span>
+      <span class="badge">Risk model: ${src.risk_model === 'modal' ? 'Modal' : 'local'}</span>
+      <span class="badge">Data: ${src.data === 'clickhouse' ? `ClickHouse ${src.clickhouse_ms} ms` : 'local'}</span>
+      ${mo.trace_id ? `<span class="badge" title="${mo.trace_id}">Langfuse traced</span>` : ''}
+    </div>`;
+}
+function showMoment(mo) {
+  const alert = mo.card?.alert === 'danger' || mo.card?.alert === 'warning' ? mo.card.alert : '';
+  $('momentCard').className = `card ${alert}`;
+  $('momentCard').innerHTML = cardHtml(mo);
+  const lvl = (l) => (l === 'high' ? '■ high' : l === 'medium' ? '▲ medium' : '✓ low');
+  const col = (l) => (l === 'high' ? 'var(--critical)' : l === 'medium' ? 'var(--warning)' : 'var(--good)');
+  $('riskList').className = '';
+  $('riskList').innerHTML = (mo.risk || []).filter((p) => p.level !== 'low').slice(0, 5).map((p) =>
+    `<div class="risk"><span><span class="tm" style="display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;background:var(--${p.team === 'Fulham' ? 'home' : 'away'})"></span>${esc(p.player)} <span class="flag">${p.position}</span></span><span style="color:${col(p.level)};font-size:13px">${lvl(p.level)} ${p.risk}</span><div class="why">${esc((p.reasons || []).join(' · '))}</div></div>`
+  ).join('') || '<div class="sub">✓ No players flagged.</div>';
+}
+function renderMoments() {
+  const ms = state.moments;
+  if (!ms.length) {
+    $('momentCard').className = 'card';
+    $('momentCard').innerHTML = '<div class="when">Waiting</div><div class="headline">Press Play. The machine explains the game as it happens.</div>';
+    $('history').innerHTML = ''; $('riskList').innerHTML = 'Appears with the first moment.'; $('riskList').className = 'sub';
+    return;
+  }
+  showMoment(ms[ms.length - 1]);
+  $('history').innerHTML = ms.slice(0, -1).reverse().map((mo, k) => `<div data-k="${ms.length - 2 - k}">${esc(mo.clock)} · ${esc(mo.card?.headline || '')}</div>`).join('');
+  $('history').querySelectorAll('div').forEach((el) => (el.onclick = () => showMoment(ms[el.dataset.k])));
+}
+
+// make the call
+$('callBtn').onclick = async () => {
+  $('callBtn').disabled = true; $('callOut').innerHTML = '<div class="thinking on">Starting Modal Sandboxes…</div>';
+  try {
+    const d = await (await fetch('/api/whatif', { method: 'POST' })).json();
+    if (d.error) throw new Error(d.error);
+    const pc = (x) => `${Math.round(x * 100)}%`;
+    $('callOut').innerHTML = `<div class="sub">${esc(d.clock)} · ${d.remaining_minutes} minutes left · ${d.source === 'modal-sandboxes' ? `${d.results.length} Modal Sandboxes` : 'local simulation'}</div>` +
+      d.results.map((r) => r.error ? `<div class="opt">${esc(r.name)}: failed</div>` : `<div class="opt"><div class="nm"><span>${esc(r.name)}</span><span class="flag">Win ${pc(r.win)} · Draw ${pc(r.draw)} · Loss ${pc(r.loss)}</span></div>
+        <div class="wdl"><div style="width:${r.win * 100}%;background:var(--home)" title="Fulham win ${pc(r.win)}"></div><div style="width:${r.draw * 100}%;background:#9c9c9c" title="Draw ${pc(r.draw)}"></div><div style="width:${r.loss * 100}%;background:var(--away)" title="Thames win ${pc(r.loss)}"></div></div></div>`).join('') +
+      `<div class="legend" style="margin-top:6px"><span><span class="swatch" style="background:var(--home)"></span>Fulham win</span><span><span class="swatch" style="background:#9c9c9c"></span>Draw</span><span><span class="swatch" style="background:var(--away)"></span>Thames win</span></div>`;
+  } catch (err) { $('callOut').innerHTML = `<div class="sub">Simulation failed: ${esc(err.message)}</div>`; }
+  $('callBtn').disabled = false;
+};
+
 // live stream
 const es = new EventSource('/api/stream');
-es.addEventListener('sync', (m) => { const d = JSON.parse(m.data); state.events = d.events; state.stats = d.stats; renderClock(d.clock); renderFeed(); renderStats(); });
+es.addEventListener('sync', (m) => {
+  const d = JSON.parse(m.data); state.events = d.events; state.stats = d.stats; state.moments = d.moments || [];
+  renderClock(d.clock); renderFeed(); renderStats(); renderMoments(); $('callOut').innerHTML = '';
+});
+es.addEventListener('moment', (m) => { state.moments.push(JSON.parse(m.data)); $('thinking').className = 'thinking'; $('thinking').textContent = ''; renderMoments(); });
+es.addEventListener('thinking', (m) => { const d = JSON.parse(m.data); $('thinking').className = 'thinking on'; $('thinking').textContent = `Reading the game at ${d.clock}…`; });
 es.addEventListener('event', (m) => { state.events.push(JSON.parse(m.data)); renderFeed(); });
 es.addEventListener('clock', (m) => renderClock(JSON.parse(m.data)));
 es.addEventListener('stats', (m) => { state.stats = JSON.parse(m.data); renderStats(); });

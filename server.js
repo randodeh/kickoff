@@ -1,9 +1,13 @@
-// Zero-dependency server: replays the match live over Server-Sent Events.
+// Zero-dependency server: replays the match live over Server-Sent Events,
+// streams it into ClickHouse, and generates "moments" with models on Modal.
 // Run: node server.js   ->  http://localhost:3000
+try { process.loadEnvFile(); } catch {} // reads .env if present (Node 20.12+)
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const m = require('./lib/match');
+const ch = require('./lib/clickhouse');
+const moments = require('./lib/moments');
 
 const PORT = Number(process.env.PORT || 3000);
 
@@ -27,16 +31,57 @@ function statsPayload() {
     momentum: m.getMomentum(replay.t),
   };
 }
-function syncPayload() { return { clock: clockPayload(), events: m.eventsUntil(replay.t), stats: statsPayload(), meta: m.meta }; }
+
+// ---------- moments: generated on key events and every few match minutes ----------
+const MOMENT_EVERY_MIN = Number(process.env.MOMENT_EVERY_MIN || 8);
+const KEY_TYPES = new Set(['goal', 'substitution', 'tactic', 'yellow_card', 'turnover', 'half_time', 'full_time']);
+const momentLog = [];
+let epoch = 0; // bumps on seek/reset so stale results are dropped
+let busy = false, pending = null, lastMomentT = -Infinity;
+
+function triggerMoment(trigger) {
+  pending = trigger; // keep only the latest trigger while busy
+  if (!busy) runMoment();
+}
+async function runMoment() {
+  if (!pending) return;
+  busy = true;
+  const trigger = pending; pending = null;
+  const myEpoch = epoch, t = replay.t;
+  lastMomentT = t;
+  broadcast('thinking', { clock: m.clockAt(t), trigger });
+  try {
+    const mo = await moments.generateMoment(t, trigger);
+    if (myEpoch === epoch) { momentLog.push(mo); broadcast('moment', mo); }
+  } catch (e) { console.error('[moment]', e); }
+  busy = false;
+  if (pending) runMoment();
+}
+
+function syncPayload() { return { clock: clockPayload(), events: m.eventsUntil(replay.t), stats: statsPayload(), meta: m.meta, moments: momentLog }; }
+
+function jumped() {
+  epoch++; momentLog.length = 0; pending = null; lastMomentT = replay.t;
+  ch.resync(replay.t);
+  broadcast('sync', syncPayload());
+  if (replay.t > 0) triggerMoment(`Fan joined the live feed at ${m.clockAt(replay.t)}`);
+}
 
 setInterval(() => {
   if (!replay.running) return;
   const from = replay.t;
   replay.t = Math.min(m.TOTAL_SECONDS, replay.t + (replay.speed * TICK_MS) / 1000);
   if (replay.t >= m.TOTAL_SECONDS) replay.running = false;
-  for (const e of m.data.events) if (e.t > from && e.t <= replay.t) broadcast('event', e);
+  const fresh = m.data.events.filter((e) => e.t > from && e.t <= replay.t);
+  for (const e of fresh) broadcast('event', e);
+  ch.onEvents(fresh);
   broadcast('clock', clockPayload());
-  if (Math.floor(from / 60) !== Math.floor(replay.t / 60)) broadcast('stats', statsPayload());
+  const fromMin = Math.floor(from / 60), toMin = Math.floor(replay.t / 60);
+  if (fromMin !== toMin) { broadcast('stats', statsPayload()); ch.onMinutes(fromMin, toMin); }
+
+  const key = fresh.filter((e) => KEY_TYPES.has(e.type));
+  if (key.length) triggerMoment(key.map((e) => `${e.display} ${e.text}`).join(' | '));
+  else if (replay.t - lastMomentT >= MOMENT_EVERY_MIN * 60) triggerMoment(`Regular check-in at ${m.clockAt(replay.t)}`);
 }, TICK_MS);
 
 setInterval(() => { for (const c of clients) c.write(': ping\n\n'); }, 15000);
@@ -67,14 +112,13 @@ const server = http.createServer(async (req, res) => {
 
   if (p === '/api/control' && req.method === 'POST') {
     const { action, value } = await readBody(req);
-    if (action === 'play') { if (replay.t >= m.TOTAL_SECONDS) replay.t = 0; replay.running = true; }
+    if (action === 'play') { if (replay.t >= m.TOTAL_SECONDS) { replay.t = 0; jumped(); } replay.running = true; }
     else if (action === 'pause') replay.running = false;
-    else if (action === 'reset') { replay.t = 0; replay.running = false; }
-    else if (action === 'seek') replay.t = Math.max(0, Math.min(m.TOTAL_SECONDS, Number(value) || 0)); // value in match seconds
+    else if (action === 'reset') { replay.t = 0; replay.running = false; jumped(); }
+    else if (action === 'seek') { replay.t = Math.max(0, Math.min(m.TOTAL_SECONDS, Number(value) || 0)); jumped(); } // value in match seconds
     else if (action === 'speed') replay.speed = Math.max(1, Math.min(600, Number(value) || 20));
     else return json(res, 400, { error: 'unknown action' });
-    if (action === 'seek' || action === 'reset') broadcast('sync', syncPayload());
-    else broadcast('clock', clockPayload());
+    broadcast('clock', clockPayload());
     return json(res, 200, clockPayload());
   }
 
@@ -85,13 +129,16 @@ const server = http.createServer(async (req, res) => {
     return json(res, 200, { clock: m.clockAt(replay.t), result: m.runTool(name, input, replay.t) });
   }
 
-  // ---- THE PART YOU BUILD ON THE DAY ----
-  // POST /api/ask {question} -> send question + m.toolSpecs (Claude) or m.mistralTools() (Mistral)
-  // to the model, run each tool call with m.runTool(name, input, replay.t), loop until it answers.
   if (p === '/api/ask' && req.method === 'POST') {
     const { question } = await readBody(req);
-    return json(res, 501, { answer: null, error: 'Not wired up yet: connect a model in server.js /api/ask.', question, clock: m.clockAt(replay.t) });
+    try { return json(res, 200, { clock: m.clockAt(replay.t), ...(await moments.ask(replay.t, question)) }); }
+    catch (e) { return json(res, 503, { answer: null, error: `Model unavailable: ${e.message}` }); }
   }
+  if (p === '/api/whatif' && req.method === 'POST') {
+    try { return json(res, 200, await moments.whatIf(replay.t)); }
+    catch (e) { return json(res, 500, { error: e.message }); }
+  }
+  if (p === '/api/moment' && req.method === 'POST') { triggerMoment(`Fan asked for an update at ${m.clockAt(replay.t)}`); return json(res, 202, { ok: true }); }
 
   // static
   const file = path.join(__dirname, 'public', p === '/' ? 'index.html' : p);
@@ -103,4 +150,11 @@ const server = http.createServer(async (req, res) => {
   });
 });
 
-server.listen(PORT, () => console.log(`Matchday replay on http://localhost:${PORT}  (speed ${replay.speed}x)`));
+server.listen(PORT, () => {
+  console.log(`Moment Machine on http://localhost:${PORT}  (speed ${replay.speed}x)`);
+  console.log(`  LLM:        ${process.env.MODAL_LLM_URL ? 'Modal' : 'not set (data-only cards)'}`);
+  console.log(`  Risk model: ${process.env.MODAL_RISK_URL ? 'Modal' : 'local fallback'}`);
+  console.log(`  What-if:    ${process.env.MODAL_WHATIF_URL ? 'Modal Sandboxes' : 'local fallback'}`);
+  console.log(`  ClickHouse: ${ch.enabled() ? 'on' : 'off'}   Langfuse: ${require('./lib/langfuse').enabled() ? 'on' : 'off'}`);
+  if (ch.enabled()) ch.resync(0);
+});
