@@ -8,6 +8,7 @@ const path = require('path');
 const m = require('./lib/match');
 const ch = require('./lib/clickhouse');
 const moments = require('./lib/moments');
+const engine = require('./lib/engine');
 
 const PORT = Number(process.env.PORT || 3000);
 
@@ -19,8 +20,14 @@ const clients = new Set();
 function send(res, type, payload) { res.write(`event: ${type}\ndata: ${JSON.stringify(payload)}\n\n`); }
 function broadcast(type, payload) { for (const c of clients) send(c, type, payload); }
 
+// ---------- engine room: forward every Modal / ClickHouse step to the page ----------
+let chRows = 0;
+engine.on('ingest', (n) => { chRows += n; });
+engine.on('ingest-reset', () => { chRows = 0; });
+engine.on('engine', (e) => broadcast('engine', e));
+
 function clockPayload() {
-  return { t: replay.t, clock: m.clockAt(replay.t), status: m.statusAt(replay.t), score: m.scoreAt(replay.t), running: replay.running, speed: replay.speed, total: m.TOTAL_SECONDS };
+  return { ch_rows: chRows, ch_on: ch.enabled(), t: replay.t, clock: m.clockAt(replay.t), status: m.statusAt(replay.t), score: m.scoreAt(replay.t), running: replay.running, speed: replay.speed, total: m.TOTAL_SECONDS };
 }
 function statsPayload() {
   return {
@@ -68,7 +75,11 @@ async function pushRounds() {
   const myEpoch = epoch;
   try {
     let r = null;
-    if (ch.enabled()) { try { r = await ch.rounds(); } catch (e) { console.error('[clickhouse rounds]', e.message); } }
+    if (ch.enabled()) {
+      engine.emit('engine', { svc: 'clickhouse', state: 'busy', detail: 'round history from materialized views' });
+      try { r = await ch.rounds(); engine.emit('engine', { svc: 'clickhouse', state: 'done', ms: r.ms, detail: 'round history · materialized views' }); }
+      catch (e) { console.error('[clickhouse rounds]', e.message); engine.emit('engine', { svc: 'clickhouse', state: 'error' }); }
+    }
     r ??= ch.roundsLocal(replay.t, momentLog);
     if (myEpoch === epoch) { lastRounds = r; broadcast('rounds', r); }
   } finally {
