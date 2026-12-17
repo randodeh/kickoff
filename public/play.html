@@ -9,15 +9,15 @@
 <title>Play · The Moment Machine</title>
 <style>
   :root {
-    color-scheme: dark;
-    /* palette: black & white + floodlight. AAA contrast, colour-blind safe (no red/green pairs) */
-    --page: #0A0A0B; --page-2: #111214; --panel: #17181B; --panel-2: #222429; --line: #3A3D44; --grid: #2C2F35;
-    --text: #F5F5F2; --text-2: #B4B7BE; --text-3: #8E929A;
-    --accent: #D4FF00; --gold: var(--accent); --cream: #F5F5F2; --glow: #1C2400;
-    --home: #FFFFFF; --away: #FF7A1A;
-    --ink: #050506; --on-accent: #0A0A0B; --on-accent-2: #3B4500; --on-light: #0A0A0B;
-    --good: #56B4E9; --warning: #FFC20A; --critical: #FF6B9A; --yes: #56B4E9; --no: #FF6B9A;
-    --border: color-mix(in srgb, var(--text) 14%, transparent);
+    color-scheme: light;
+    /* light palette: black & white (AAA text), deeper alert colours that stay readable on white, colour-blind safe */
+    --page: #F4F4F1; --page-2: #F4F4F1; --panel: #FFFFFF; --panel-2: #ECECE7; --line: #C9CAC4; --grid: #E2E2DC;
+    --text: #0A0A0B; --text-2: #4A4C52; --text-3: #63666D;
+    --accent: #0A0A0B; --gold: var(--accent); --cream: #0A0A0B; --glow: #FFFFFF;
+    --home: #0A0A0B; --away: #C2410C;
+    --ink: #0A0A0B; --on-accent: #FFFFFF; --on-accent-2: #C9CCD1; --on-light: #FFFFFF;
+    --good: #1F6FB2; --warning: #B45309; --critical: #C2185B; --yes: #1F6FB2; --no: #C2185B;
+    --border: color-mix(in srgb, var(--text) 12%, transparent);
     --cond: "Lilita One", "Arial Black", system-ui, sans-serif;
     font-family: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
   }
@@ -218,6 +218,13 @@
   .demo { display: grid; gap: 8px; margin-top: 12px; }
   .demo[hidden] { display: none; }
   .demo .alt { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); padding: 14px; font-family: var(--cond); font-size: 18px; text-transform: uppercase; letter-spacing: .04em; }
+  /* light-mode touches */
+  .tier.got .ic { color: var(--on-accent); }
+  .toast.bad { background: var(--panel-2) !important; color: var(--text) !important; }
+  .note-c { box-shadow: 0 8px 24px color-mix(in srgb, var(--ink) 18%, transparent) !important; }
+  .rx-fire { color: #D9480F; } .rx-clap { color: #A16207; } .rx-shock { color: #1F6FB2; } .rx-laugh { color: #A16207; } .rx-angry { color: #C2185B; } .rx-sad { color: #4C5FD5; }
+  .ycard { color: #E0A800; -webkit-text-stroke: 1px #7A5A00; }
+  .prow, .irow, .live, .stage, .rewards, .crowdbox { box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 8%, transparent); }
   .toast { position: fixed; left: 50%; top: 70px; transform: translate(-50%, -20px); opacity: 0; transition: all .35s; background: var(--gold); color: var(--on-accent); font-family: var(--cond); font-weight: 700; font-size: 26px; padding: 10px 24px; text-transform: uppercase; letter-spacing: .05em; z-index: 30; white-space: nowrap; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
   .toast.on { opacity: 1; transform: translate(-50%, 0); }
   .toast.bad { background: var(--line); color: var(--cream); }
@@ -683,7 +690,7 @@ async function loop() {
     snap = s;
     if (s.score) $('score').innerHTML = `FUL ${s.score.home}–${s.score.away} THA<span class="c">${esc(s.status === 'full_time' ? 'FT' : s.clock)}</span>`;
     const pts = s.me?.points || 0;
-    if (lastPoints != null && pts > lastPoints) $('pts').animate([{ transform: 'scale(1.6)', color: '#fff' }, { transform: 'scale(1)' }], 600);
+    if (lastPoints != null && pts > lastPoints) $('pts').animate([{ transform: 'scale(1.6)', color: '#1F6FB2' }, { transform: 'scale(1)' }], 600);
     lastPoints = pts;
     $('pts').textContent = pts; $('rank').textContent = s.me ? `#${s.me.rank} of ${s.me.of} here` : '';
     renderLive(s.insight); renderFeed(s.feed); playDot(s); renderDemo(s); notifications(s); renderCrowd(s);
