@@ -89,7 +89,7 @@ async function refreshCrowd() {
     const mo = momentLog.at(-1);
     const goal = m.data.events.filter((e) => e.type === 'goal' && e.t <= replay.t).at(-1);
     lastCrowd = {
-      ...(await fans.crowd()), clock: m.clockAt(replay.t), score: m.scoreAt(replay.t), status: m.statusAt(replay.t),
+      ...(await fans.crowd()), clock: m.clockAt(replay.t), score: m.scoreAt(replay.t), status: m.statusAt(replay.t), running: replay.running,
       alert: mo && ['warning', 'danger'].includes(mo.card?.alert) ? { t: mo.t, clock: mo.clock, level: mo.card.alert, headline: mo.card.headline } : null,
       insight: insight(), feed: feedPayload(),
       goal: goal ? { t: goal.t, team: goal.team, display: goal.display, player: goal.player_name } : null,

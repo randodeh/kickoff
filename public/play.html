@@ -190,6 +190,23 @@
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
   .stats div { background: var(--panel-2); padding: 8px; text-align: center; } .stats b { display: block; font-family: var(--cond); font-size: 22px; } .stats span { font-size: 11px; color: var(--text-2); text-transform: uppercase; letter-spacing: .06em; }
   .gotoplay { width: 100%; margin-top: 10px; }
+  /* pop-down notifications + screen glow */
+  .notes { position: fixed; top: 8px; left: 8px; right: 8px; z-index: 50; display: grid; gap: 6px; pointer-events: none; max-width: 480px; margin: 0 auto; }
+  .note-c { pointer-events: auto; display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: center; background: var(--panel-2); border: 1px solid var(--border); border-left: 5px solid var(--accent); padding: 10px 12px; box-shadow: 0 10px 30px color-mix(in srgb, var(--ink) 70%, transparent); animation: drop .35s ease-out; text-align: left; color: var(--text); width: 100%; }
+  .note-c.out { animation: lift .3s ease-in forwards; }
+  @keyframes drop { from { transform: translateY(-120%); opacity: 0; } }
+  @keyframes lift { to { transform: translateY(-120%); opacity: 0; } }
+  .note-c .ni { font-size: 22px; text-align: center; }
+  .note-c .nt { font-family: var(--cond); font-size: 19px; text-transform: uppercase; line-height: 1.05; }
+  .note-c .nb { font-size: 14px; color: var(--text-2); margin-top: 2px; }
+  .note-c.red { border-left-color: var(--critical); } .note-c.red .ni { color: var(--critical); }
+  .note-c.amber { border-left-color: var(--warning); } .note-c.amber .ni { color: var(--warning); }
+  .note-c.home { border-left-color: var(--home); } .note-c.away { border-left-color: var(--away); } .note-c.away .ni { color: var(--away); }
+  .glow { position: fixed; inset: 0; z-index: 40; pointer-events: none; opacity: 0; transition: opacity .6s; box-shadow: inset 0 0 0 4px var(--g, var(--critical)), inset 0 0 90px 10px color-mix(in srgb, var(--g, var(--critical)) 45%, transparent); }
+  .glow.on { opacity: 1; }
+  .demo { display: grid; gap: 8px; margin-top: 12px; }
+  .demo[hidden] { display: none; }
+  .demo .alt { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); padding: 14px; font-family: var(--cond); font-size: 18px; text-transform: uppercase; letter-spacing: .04em; }
   .toast { position: fixed; left: 50%; top: 70px; transform: translate(-50%, -20px); opacity: 0; transition: all .35s; background: var(--gold); color: var(--on-accent); font-family: var(--cond); font-weight: 700; font-size: 26px; padding: 10px 24px; text-transform: uppercase; letter-spacing: .05em; z-index: 30; white-space: nowrap; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
   .toast.on { opacity: 1; transform: translate(-50%, 0); }
   .toast.bad { background: var(--line); color: var(--cream); }
@@ -222,6 +239,10 @@
       <div class="lv-src"><i class="fa-solid fa-microchip" aria-hidden="true"></i><span id="lvSrc">Qwen 14B on a Modal GPU · injury-risk model on Modal</span></div>
     </section>
     <div class="alertbar" id="alertbar" hidden></div>
+    <div class="demo" id="demo" hidden>
+      <button class="big" id="kickoff"><i class="fa-solid fa-play" aria-hidden="true"></i> Kick off example match</button>
+      <button class="alt" id="skip"><i class="fa-solid fa-forward" aria-hidden="true"></i> Skip to the big moment (55')</button>
+    </div>
     <h2 class="sec"><span>Live feed</span><span id="feedClock"></span></h2>
     <ol class="feed" id="feed"><li><span class="m"></span><span class="i"></span><span class="t">Waiting for kick-off</span></li></ol>
 </section>
@@ -276,6 +297,8 @@
 
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="shName"><div class="card" id="sheetCard"></div></div>
 
+<div class="notes" id="notes" aria-live="polite"></div>
+<div class="glow" id="glow" aria-hidden="true"></div>
 <div class="toast" id="toast" role="status"></div>
 <div class="sr-only" id="sr" aria-live="assertive"></div>
 <div class="flash" id="flash"><div class="b" id="flB"></div><div class="s" id="flS"></div></div>
@@ -462,7 +485,7 @@ function buzz(s) {
     seenAlert = aKey;
     if (navigator.vibrate) navigator.vibrate([180, 90, 180, 90, 180]);
     beep(660, 160); setTimeout(() => beep(660, 160), 260);
-    flash('Alert', a.headline || 'Something is building', 'var(--critical)', 'var(--on-light)'); say(`AI alert: ${a.headline || 'something is building'}. Make your prediction.`);
+    say(`AI alert: ${a.headline || 'something is building'}. Make your prediction.`);
   }
   if (aKey !== null) seenAlert = aKey;
   const showAlert = !!(a && s.prediction && s.prediction.status === 'open' && !my.preds[s.prediction.id]);
@@ -577,6 +600,50 @@ function playDot(s) {
   $('playDot').hidden = !needs || tab === 'play';
 }
 
+// ---- kick-off controls for the example match
+const control = (action, value) => post('/api/control', { action, value });
+$('kickoff').onclick = () => control('play');
+$('skip').onclick = async () => { await control('seek', 55 * 60); await control('play'); };
+function renderDemo(s) { $('demo').hidden = !(s.status === 'pre_match' || s.status === 'full_time' || s.running === false); }
+
+// ---- pop-down notifications + screen glow
+let glowT;
+function glow(color, ms = 3500) { const g = $('glow'); g.style.setProperty('--g', color); g.classList.add('on'); clearTimeout(glowT); glowT = setTimeout(() => g.classList.remove('on'), ms); }
+function notify(kind, icon, title, body, onTap) {
+  const el = document.createElement('button');
+  el.className = 'note-c ' + kind;
+  el.innerHTML = `<span class="ni">${ic(icon)}</span><span><div class="nt">${esc(title)}</div>${body ? `<div class="nb">${esc(body)}</div>` : ''}</span>`;
+  el.onclick = () => { onTap?.(); el.remove(); };
+  $('notes').prepend(el);
+  while ($('notes').children.length > 3) $('notes').lastChild.remove();
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 320); }, 4500);
+}
+let seenFeed = null, seenHigh = new Set(), seenAlertN = null;
+function notifications(s) {
+  const feed = s.feed || [];
+  const newest = feed[0]?.t ?? -1;
+  if (seenFeed === null || (s.clock === "0'" && newest < 0)) { seenFeed = newest; for (const p of [s.insight?.risk].filter(Boolean)) if (p.level === 'high') seenHigh.add(p.name); seenAlertN = s.insight?.clock || null; return; }
+  if (newest < seenFeed) { seenFeed = newest; seenHigh = new Set(); } // match was reset or rewound
+  for (const e of feed.filter((x) => x.t > seenFeed).reverse()) {
+    if (e.type === 'goal') { glow(e.team === 'home' ? 'var(--home)' : 'var(--away)', 4500); notify(e.team, 'futbol', `Goal · ${TEAM[e.team]}`, `${e.display} ${last(e.player)} · ${e.score ? e.score.home + '–' + e.score.away : ''}`); }
+    else if (e.type === 'yellow_card') { glow('var(--warning)'); notify('amber', 'square', `Yellow card · ${last(e.player)}`, `${e.display} · ${TEAM[e.team]}`); }
+    else if (e.type === 'substitution') notify(e.team, 'right-left', `${TEAM[e.team]} substitution`, `${e.display} · ${last(e.player)} on for ${last(e.other)}`);
+    else if (e.type === 'turnover') notify('red', 'triangle-exclamation', `${last(e.player)} gives it away`, `${e.display} · Fulham losing the midfield`);
+    else if (e.type === 'tactic') notify(e.team, 'chess-knight', `${TEAM[e.team]} change shape`, e.text);
+    else if (e.type === 'half_time' || e.type === 'full_time') notify('', 'flag-checkered', e.type === 'half_time' ? 'Half-time' : 'Full-time', s.score ? `Fulham ${s.score.home}–${s.score.away} Thames` : '');
+  }
+  seenFeed = Math.max(seenFeed, newest);
+  const r = s.insight?.risk;
+  if (r && r.level === 'high' && !seenHigh.has(r.name)) {
+    seenHigh.add(r.name); glow('var(--critical)', 5000);
+    notify('red', 'heart-pulse', `Injury risk · ${last(r.name)}`, 'High risk. Tap for the full analysis', async () => { await loadPlayers(true); const p = roster?.players.find((x) => x.name === r.name); if (p) openPlayer(p.id); });
+    if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+  }
+  const a = s.insight;
+  if (a?.clock && a.clock !== seenAlertN && (a.alert === 'warning' || a.alert === 'danger')) { seenAlertN = a.clock; glow('var(--critical)'); notify('red', 'bolt', 'AI alert', a.headline || ''); }
+  else if (a?.clock) seenAlertN = a.clock;
+}
+
 // ---- poll the cached crowd snapshot
 async function loop() {
   try {
@@ -588,7 +655,7 @@ async function loop() {
     if (lastPoints != null && pts > lastPoints) $('pts').animate([{ transform: 'scale(1.6)', color: '#fff' }, { transform: 'scale(1)' }], 600);
     lastPoints = pts;
     $('pts').textContent = pts; $('rank').textContent = s.me ? `#${s.me.rank} of ${s.me.of} here` : '';
-    renderLive(s.insight); renderFeed(s.feed); playDot(s);
+    renderLive(s.insight); renderFeed(s.feed); playDot(s); renderDemo(s); notifications(s);
     if (!fan) { $('pts').textContent = '–'; $('rank').textContent = 'join to score'; setTimeout(loop, 1000); return; }
     renderStage(); renderReact(); results(); renderRewards(pts); buzz(s);
   } catch {}

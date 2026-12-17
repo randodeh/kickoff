@@ -32,6 +32,7 @@ image = (
     secrets=[modal.Secret.from_dotenv()],
     min_containers=1,
     max_containers=1,
+    region="eu",  # close to the venue and to ClickHouse in eu-west-2
     timeout=24 * 60 * 60,
 )
 @modal.concurrent(max_inputs=1000)
