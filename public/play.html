@@ -93,6 +93,13 @@
   .how { display: flex; justify-content: space-around; font-family: var(--cond); font-size: 13px; color: var(--text-2); text-transform: uppercase; margin-top: 12px; letter-spacing: .05em; }
   .how b { color: var(--cream); }
 
+  .flash { position: fixed; inset: 0; z-index: 35; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; opacity: 0; }
+  .flash.on { animation: flash 3.2s ease-out forwards; }
+  @keyframes flash { 0%, 20%, 40% { opacity: 1; } 10%, 30% { opacity: .55; } 85% { opacity: 1; } 100% { opacity: 0; } }
+  .flash .b { font-family: var(--cond); font-weight: 700; font-size: 84px; line-height: .9; text-transform: uppercase; letter-spacing: .02em; }
+  .flash .s { font-family: var(--cond); font-weight: 700; font-size: 22px; text-transform: uppercase; margin-top: 10px; padding: 0 20px; }
+  .alertbar { margin-top: 12px; background: var(--critical); color: #fff; padding: 10px 12px; font-family: var(--cond); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: 18px; animation: throb .8s ease-in-out infinite; display: flex; gap: 8px; align-items: center; }
+  .alertbar[hidden] { display: none; }
   .toast { position: fixed; left: 50%; top: 70px; transform: translate(-50%, -20px); opacity: 0; transition: all .35s; background: var(--gold); color: #1a0f33; font-family: var(--cond); font-weight: 700; font-size: 26px; padding: 10px 24px; text-transform: uppercase; letter-spacing: .05em; z-index: 30; white-space: nowrap; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
   .toast.on { opacity: 1; transform: translate(-50%, 0); }
   .toast.bad { background: #3a2f63; color: var(--cream); }
@@ -120,6 +127,7 @@
     <div class="pts"><b id="pts">0</b> pts<small id="rank">—</small></div>
   </div>
   <div class="wrap">
+    <div class="alertbar" id="alertbar" hidden></div>
     <div class="stage" id="stage"></div>
 
     <div class="reactnow" id="reactnow"><span>React</span><span></span></div>
@@ -135,6 +143,7 @@
 </div>
 
 <div class="toast" id="toast"></div>
+<div class="flash" id="flash"><div class="b" id="flB"></div><div class="s" id="flS"></div></div>
 <div class="modal" id="modal" hidden><div class="voucher" id="voucher"></div></div>
 
 <script>
@@ -278,6 +287,42 @@ $('redeem').onclick = (ev) => {
 };
 $('modal').onclick = () => ($('modal').hidden = true);
 
+// ---- buzz: the AI's goal alerts and real goals reach your pocket
+let seenAlert = null, seenGoal = null, primed = false, actx = null;
+document.addEventListener('pointerdown', () => { try { actx ??= new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch {} }, { once: false });
+function beep(freq, ms) {
+  if (!actx) return;
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.frequency.value = freq; o.connect(g); g.connect(actx.destination);
+  g.gain.setValueAtTime(.18, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + ms / 1000);
+  o.start(); o.stop(actx.currentTime + ms / 1000);
+}
+function flash(big, small, bg, fg) {
+  $('flash').style.background = bg; $('flash').style.color = fg; $('flB').textContent = big; $('flS').textContent = small;
+  const el = $('flash'); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+}
+function buzz(s) {
+  const a = s.alert, g = s.goal;
+  const aKey = a ? a.t : null, gKey = g ? g.t : null;
+  if (!primed) { seenAlert = aKey; seenGoal = gKey; primed = true; return; } // no buzz for what already happened
+  if (gKey !== null && gKey !== seenGoal) {
+    seenGoal = gKey;
+    if (navigator.vibrate) navigator.vibrate([700, 120, 300, 120, 300]);
+    beep(880, 250); setTimeout(() => beep(1175, 400), 260);
+    const home = g.team === 'home';
+    flash('GOAL', `${g.display} ${last(g.player)} · ${s.score.home}–${s.score.away}`, home ? '#f4f1e8' : '#e76624', home ? '#150e29' : '#fff');
+  } else if (aKey !== null && aKey !== seenAlert) {
+    seenAlert = aKey;
+    if (navigator.vibrate) navigator.vibrate([180, 90, 180, 90, 180]);
+    beep(660, 160); setTimeout(() => beep(660, 160), 260);
+    flash('⚡ Alert', a.headline || 'Something is building', '#dc3c3d', '#fff');
+  }
+  if (aKey !== null) seenAlert = aKey;
+  const showAlert = !!(a && s.prediction && s.prediction.status === 'open' && !my.preds[s.prediction.id]);
+  $('alertbar').hidden = !showAlert;
+  if (showAlert) $('alertbar').innerHTML = `⚡ AI goal alert · ${esc(a.headline || '')} · predict now`;
+}
+
 // ---- poll the cached crowd snapshot
 async function loop() {
   try {
@@ -289,7 +334,7 @@ async function loop() {
     if (lastPoints != null && pts > lastPoints) $('pts').animate([{ transform: 'scale(1.6)', color: '#fff' }, { transform: 'scale(1)' }], 600);
     lastPoints = pts;
     $('pts').textContent = pts; $('rank').textContent = s.me ? `#${s.me.rank} of ${s.me.of} here` : '';
-    renderStage(); renderReact(); results(); renderRewards(pts);
+    renderStage(); renderReact(); results(); renderRewards(pts); buzz(s);
   } catch {}
   setTimeout(loop, 1000);
 }

@@ -48,7 +48,13 @@ async function refreshCrowd() {
   if (crowdBusy) return;
   crowdBusy = true;
   try {
-    lastCrowd = { ...(await fans.crowd()), clock: m.clockAt(replay.t), score: m.scoreAt(replay.t), status: m.statusAt(replay.t) };
+    const mo = momentLog.at(-1);
+    const goal = m.data.events.filter((e) => e.type === 'goal' && e.t <= replay.t).at(-1);
+    lastCrowd = {
+      ...(await fans.crowd()), clock: m.clockAt(replay.t), score: m.scoreAt(replay.t), status: m.statusAt(replay.t),
+      alert: mo && ['warning', 'danger'].includes(mo.card?.alert) ? { t: mo.t, clock: mo.clock, level: mo.card.alert, headline: mo.card.headline } : null,
+      goal: goal ? { t: goal.t, team: goal.team, display: goal.display, player: goal.player_name } : null,
+    };
     lastCrowdAt = Date.now();
     broadcast('crowd', lastCrowd);
   } catch (e) { console.error('[crowd]', e.message); }
@@ -182,7 +188,7 @@ const server = http.createServer(async (req, res) => {
     const { action, value } = await readBody(req);
     if (action === 'play') { if (replay.t >= m.TOTAL_SECONDS) { replay.t = 0; jumped(); } replay.running = true; }
     else if (action === 'pause') replay.running = false;
-    else if (action === 'reset') { replay.t = 0; replay.running = false; jumped(); }
+    else if (action === 'reset') { replay.t = 0; replay.running = false; jumped(); fans.wipe().catch((e) => console.error('[fans wipe]', e.message)); }
     else if (action === 'seek') { replay.t = Math.max(0, Math.min(m.TOTAL_SECONDS, Number(value) || 0)); jumped(); } // value in match seconds
     else if (action === 'speed') replay.speed = Math.max(1, Math.min(600, Number(value) || 20));
     else return json(res, 400, { error: 'unknown action' });
@@ -243,6 +249,6 @@ server.listen(PORT, () => {
   console.log(`  Risk model: ${process.env.MODAL_RISK_URL ? 'Modal' : 'local fallback'}`);
   console.log(`  What-if:    ${process.env.MODAL_WHATIF_URL ? 'Modal Sandboxes' : 'local fallback'}`);
   console.log(`  ClickHouse: ${ch.enabled() ? 'on' : 'off'}   Langfuse: ${require('./lib/langfuse').enabled() ? 'on' : 'off'}`);
-  if (ch.enabled()) ch.resync(0);
+  if (ch.enabled()) { ch.resync(0); fans.wipe().catch((e) => console.error('[fans wipe]', e.message)); }
   console.log(`  Fans play at: http://localhost:${PORT}/play`);
 });

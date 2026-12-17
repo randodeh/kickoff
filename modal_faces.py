@@ -1,4 +1,4 @@
-"""One-off: generate a portrait for every (fictional) player on a Modal GPU with FLUX.1-schnell.
+"""One-off: generate a portrait for every (fictional) player on a Modal GPU with SDXL-Turbo.
 
 Run:  modal run modal_faces.py      -> writes public/faces/<player id>.jpg
 """
@@ -11,7 +11,7 @@ import modal
 
 app = modal.App("moment-machine-faces")
 image = modal.Image.debian_slim(python_version="3.12").pip_install(
-    "torch", "diffusers", "transformers", "accelerate", "sentencepiece", "protobuf", "pillow"
+    "torch==2.5.1", "diffusers==0.31.0", "transformers==4.46.3", "accelerate==1.1.1", "sentencepiece", "protobuf", "pillow", "numpy<2"
 )
 hf_cache = modal.Volume.from_name("hf-cache", create_if_missing=True)
 
@@ -21,9 +21,9 @@ class Faces:
     @modal.enter()
     def load(self):
         import torch
-        from diffusers import FluxPipeline
+        from diffusers import StableDiffusionXLPipeline
 
-        self.pipe = FluxPipeline.from_pretrained("black-forest-labs/FLUX.1-schnell", torch_dtype=torch.bfloat16).to("cuda")
+        self.pipe = StableDiffusionXLPipeline.from_pretrained("stabilityai/sdxl-turbo", torch_dtype=torch.float16, variant="fp16").to("cuda")
 
     @modal.method()
     def make(self, jobs):
@@ -32,10 +32,10 @@ class Faces:
         out = {}
         for pid, prompt, seed in jobs:
             img = self.pipe(
-                prompt, num_inference_steps=4, guidance_scale=0.0, height=768, width=640,
+                prompt, num_inference_steps=2, guidance_scale=0.0, height=512, width=512,
                 generator=torch.Generator("cuda").manual_seed(seed),
             ).images[0]
-            img = img.resize((300, 360))
+            img = img.crop((43, 0, 469, 512)).resize((300, 360))
             buf = io.BytesIO()
             img.save(buf, format="JPEG", quality=86)
             out[pid] = buf.getvalue()
