@@ -655,14 +655,18 @@ function renderDemo(s) { $('demo').hidden = !(s.status === 'pre_match' || s.stat
 // ---- pop-down notifications + screen glow
 let glowT;
 function glow(color, ms = 3500) { const g = $('glow'); g.style.setProperty('--g', color); g.classList.add('on'); clearTimeout(glowT); glowT = setTimeout(() => g.classList.remove('on'), ms); }
-function notify(kind, icon, title, body, onTap) {
+let lastNoteAt = 0;
+function notify(kind, icon, title, body, onTap, urgent) {
+  // calm: one at a time, at most one every 15 s (goals always get through)
+  if (!urgent && Date.now() - lastNoteAt < 15000) return;
+  lastNoteAt = Date.now();
+  $('notes').innerHTML = '';
   const el = document.createElement('button');
   el.className = 'note-c ' + kind;
   el.innerHTML = `<span class="ni">${ic(icon)}</span><span><div class="nt">${esc(title)}</div>${body ? `<div class="nb">${esc(body)}</div>` : ''}</span>`;
   el.onclick = () => { onTap?.(); el.remove(); };
   $('notes').prepend(el);
-  while ($('notes').children.length > 3) $('notes').lastChild.remove();
-  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 320); }, 4500);
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 320); }, 3000);
 }
 let seenFeed = null, seenHigh = new Set(), seenAlertN = null;
 function notifications(s) {
@@ -671,12 +675,9 @@ function notifications(s) {
   if (seenFeed === null || (s.clock === "0'" && newest < 0)) { seenFeed = newest; for (const p of [s.insight?.risk].filter(Boolean)) if (p.level === 'high') seenHigh.add(p.name); seenAlertN = s.insight?.clock || null; return; }
   if (newest < seenFeed) { seenFeed = newest; seenHigh = new Set(); } // match was reset or rewound
   for (const e of feed.filter((x) => x.t > seenFeed).reverse()) {
-    if (e.type === 'goal') { glow(e.team === 'home' ? 'var(--home)' : 'var(--away)', 4500); notify(e.team, 'futbol', `Goal · ${TEAM[e.team]}`, `${e.display} ${last(e.player)} · ${e.score ? e.score.home + '–' + e.score.away : ''}`); }
-    else if (e.type === 'yellow_card') { glow('var(--warning)'); notify('amber', 'square', `Yellow card · ${last(e.player)}`, `${e.display} · ${TEAM[e.team]}`); }
-    else if (e.type === 'substitution') notify(e.team, 'right-left', `${TEAM[e.team]} substitution`, `${e.display} · ${last(e.player)} on for ${last(e.other)}`);
-    else if (e.type === 'turnover') notify('red', 'triangle-exclamation', `${last(e.player)} gives it away`, `${e.display} · Fulham losing the midfield`);
-    else if (e.type === 'tactic') notify(e.team, 'chess-knight', `${TEAM[e.team]} change shape`, e.text);
-    else if (e.type === 'half_time' || e.type === 'full_time') notify('', 'flag-checkered', e.type === 'half_time' ? 'Half-time' : 'Full-time', s.score ? `Fulham ${s.score.home}–${s.score.away} Thames` : '');
+    // only goals pop down; everything else lives in the feed
+    if (e.type === 'goal') { glow(e.team === 'home' ? 'var(--home)' : 'var(--away)', 4000); notify(e.team, 'futbol', `Goal · ${TEAM[e.team]}`, `${e.display} ${last(e.player)} · ${e.score ? e.score.home + '–' + e.score.away : ''}`, null, true); }
+    else if (e.type === 'yellow_card') glow('var(--warning)', 2500);
   }
   seenFeed = Math.max(seenFeed, newest);
   const r = s.insight?.risk;
@@ -686,7 +687,7 @@ function notifications(s) {
     if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
   }
   const a = s.insight;
-  if (a?.clock && a.clock !== seenAlertN && (a.alert === 'warning' || a.alert === 'danger')) { seenAlertN = a.clock; glow('var(--critical)'); notify('red', 'bolt', 'AI alert', a.headline || ''); }
+  if (a?.clock && a.clock !== seenAlertN && a.alert === 'danger') { seenAlertN = a.clock; glow('var(--critical)'); notify('red', 'bolt', 'AI alert', a.headline || ''); }
   else if (a?.clock) seenAlertN = a.clock;
 }
 
