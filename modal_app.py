@@ -18,7 +18,7 @@ import subprocess
 import modal
 
 APP_NAME = "moment-machine"
-MODEL = os.environ.get("MOMENT_MODEL", "Qwen/Qwen2.5-7B-Instruct")
+MODEL = "Qwen/Qwen2.5-14B-Instruct"  # set in code: the container re-imports this file
 KEEP_WARM = int(os.environ.get("KEEP_WARM", "0"))
 GPU = os.environ.get("MOMENT_GPU", "L40S")  # A10G also fits the 7B model
 

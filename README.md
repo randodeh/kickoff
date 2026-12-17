@@ -17,7 +17,7 @@ Match insight usually arrives after the moment has passed. The Moment Machine is
 match replay (live feed) ──► ClickHouse (events, per-minute player and team load)
                                  │  SQL: risk inputs per player, last 10 min vs whole match
                                  ▼
-                          Modal: risk model ──► Modal GPU: LLM (vLLM, Qwen2.5-7B) ──► moment card
+                          Modal: risk model ──► Modal GPU: LLM (vLLM, Qwen2.5-14B) ──► moment card
                                                                                         │
 Make the call ──► Modal: what_if ──► one Modal Sandbox per substitution option ─────────┤
                                                                                         ▼

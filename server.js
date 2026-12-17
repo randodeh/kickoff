@@ -29,6 +29,7 @@ function statsPayload() {
     home: m.getPlayerStats(replay.t, { team: 'home' }).players,
     away: m.getPlayerStats(replay.t, { team: 'away' }).players,
     momentum: m.getMomentum(replay.t),
+    midfield: m.getMidfield(replay.t),
   };
 }
 
@@ -52,18 +53,36 @@ async function runMoment() {
   broadcast('thinking', { clock: m.clockAt(t), trigger });
   try {
     const mo = await moments.generateMoment(t, trigger);
-    if (myEpoch === epoch) { momentLog.push(mo); broadcast('moment', mo); }
+    if (myEpoch === epoch) { momentLog.push(mo); broadcast('moment', mo); ch.onMoment(mo); pushRounds(); }
   } catch (e) { console.error('[moment]', e); }
   busy = false;
   if (pending) runMoment();
 }
 
+// ---------- round history strip (from ClickHouse materialized views, local fallback) ----------
+let roundsBusy = false, roundsAgain = false, lastRounds = null;
+async function pushRounds() {
+  if (roundsBusy) { roundsAgain = true; return; }
+  roundsBusy = true;
+  const myEpoch = epoch;
+  try {
+    let r = null;
+    if (ch.enabled()) { try { r = await ch.rounds(); } catch (e) { console.error('[clickhouse rounds]', e.message); } }
+    r ??= ch.roundsLocal(replay.t, momentLog);
+    if (myEpoch === epoch) { lastRounds = r; broadcast('rounds', r); }
+  } finally {
+    roundsBusy = false;
+    if (roundsAgain) { roundsAgain = false; pushRounds(); }
+  }
+}
+
 function syncPayload() { return { clock: clockPayload(), events: m.eventsUntil(replay.t), stats: statsPayload(), meta: m.meta, moments: momentLog }; }
 
 function jumped() {
-  epoch++; momentLog.length = 0; pending = null; lastMomentT = replay.t;
+  epoch++; momentLog.length = 0; pending = null; lastMomentT = replay.t; lastRounds = null;
   ch.resync(replay.t);
   broadcast('sync', syncPayload());
+  pushRounds();
   if (replay.t > 0) triggerMoment(`Fan joined the live feed at ${m.clockAt(replay.t)}`);
 }
 
@@ -77,7 +96,7 @@ setInterval(() => {
   ch.onEvents(fresh);
   broadcast('clock', clockPayload());
   const fromMin = Math.floor(from / 60), toMin = Math.floor(replay.t / 60);
-  if (fromMin !== toMin) { broadcast('stats', statsPayload()); ch.onMinutes(fromMin, toMin); }
+  if (fromMin !== toMin) { broadcast('stats', statsPayload()); ch.onMinutes(fromMin, toMin); pushRounds(); }
 
   const key = fresh.filter((e) => KEY_TYPES.has(e.type));
   if (key.length) triggerMoment(key.map((e) => `${e.display} ${e.text}`).join(' | '));
@@ -105,10 +124,11 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
     clients.add(res);
     send(res, 'sync', syncPayload());
+    if (lastRounds) send(res, 'rounds', lastRounds);
     req.on('close', () => clients.delete(res));
     return;
   }
-  if (p === '/api/state') return json(res, 200, syncPayload());
+  if (p === '/api/state') return json(res, 200, { ...syncPayload(), rounds: lastRounds });
 
   if (p === '/api/control' && req.method === 'POST') {
     const { action, value } = await readBody(req);
