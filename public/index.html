@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matchday Live</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --surface-2: #222; --border: rgba(255,255,255,0.10);
+    --text: #efefef; --text-2: #9c9c9c; --grid: #303030;
+    --home: #338ced; --away: #e76624;
+    --good: #0aac23; --warning: #fbb315; --critical: #dc3c3d;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text); }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 20px; background: var(--surface); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .score { display: flex; align-items: center; gap: 14px; font-size: 22px; font-weight: 600; }
+  .score .num { font-size: 32px; font-variant-numeric: tabular-nums; }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+  .clock { background: var(--surface-2); padding: 4px 10px; border-radius: 6px; font-variant-numeric: tabular-nums; font-size: 18px; }
+  .status { color: var(--text-2); font-size: 13px; text-transform: uppercase; letter-spacing: .05em; }
+  .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  button, select, input[type=text] { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 7px 12px; font: inherit; font-size: 14px; }
+  button { cursor: pointer; } button:hover { border-color: #555; }
+  input[type=range] { width: 220px; }
+  main { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(320px, 1fr); gap: 16px; padding: 16px 20px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-2); margin: 0 0 10px; font-weight: 600; }
+  .ask { grid-column: 1 / -1; }
+  .ask form { display: flex; gap: 8px; } .ask input { flex: 1; }
+  .answer { margin-top: 10px; white-space: pre-wrap; line-height: 1.5; color: var(--text); }
+  .answer.muted { color: var(--text-2); }
+  .feed { max-height: 70vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+  .ev { display: grid; grid-template-columns: 52px 22px 1fr; gap: 6px; padding: 6px 4px; border-bottom: 1px solid var(--grid); font-size: 14px; line-height: 1.4; }
+  .ev .min { color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .ev.key { background: var(--surface-2); border-radius: 6px; border-bottom: none; }
+  .ev .pa { margin-top: 4px; font-size: 13px; color: var(--text-2); border-left: 2px solid var(--text-2); padding-left: 8px; }
+  .ev .tm { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+  .filters { display: flex; gap: 12px; font-size: 13px; color: var(--text-2); margin-bottom: 8px; }
+  .row { display: grid; grid-template-columns: 1fr 2fr 1fr; align-items: center; gap: 8px; font-size: 14px; padding: 5px 0; }
+  .row .l { text-align: right; font-variant-numeric: tabular-nums; } .row .r { font-variant-numeric: tabular-nums; }
+  .row .lbl { text-align: center; color: var(--text-2); font-size: 13px; }
+  .split { display: flex; height: 8px; gap: 2px; margin-top: 3px; }
+  .split div { border-radius: 4px; }
+  .legend { display: flex; gap: 14px; font-size: 13px; color: var(--text-2); margin-bottom: 8px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 8px; } .tabs button.on { border-color: var(--text-2); }
+  .pl { display: grid; grid-template-columns: 26px 1fr 120px 90px; gap: 8px; align-items: center; font-size: 14px; padding: 4px 0; }
+  .pl .no { color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .meter { height: 8px; background: var(--grid); border-radius: 4px; overflow: hidden; }
+  .meter div { height: 100%; border-radius: 4px; }
+  .flag { font-size: 12px; color: var(--text-2); }
+  .momentum { display: flex; align-items: center; gap: 2px; height: 80px; position: relative; margin-top: 6px; }
+  .momentum .b { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-start; position: relative; cursor: default; }
+  .momentum .b .up { background: var(--home); border-radius: 4px 4px 0 0; align-self: stretch; }
+  .momentum .b .dn { background: var(--away); border-radius: 0 0 4px 4px; align-self: stretch; }
+  .momentum .mid { position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid #474747; }
+  .tip { position: fixed; pointer-events: none; background: #000; border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 12px; display: none; z-index: 10; }
+  .sub { font-size: 12px; color: var(--text-2); margin-top: 4px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="score">
+    <span><span class="swatch" style="background:var(--home)"></span><span id="homeName">Fulham</span></span>
+    <span class="num" id="score">0 – 0</span>
+    <span><span class="swatch" style="background:var(--away)"></span><span id="awayName">Thames Athletic</span></span>
+    <span class="clock" id="clock">0'</span>
+    <span class="status" id="status">pre match</span>
+  </div>
+  <div class="controls">
+    <button id="play">▶ Play</button>
+    <button id="reset">⟲ Reset</button>
+    <select id="speed" title="Match seconds per real second">
+      <option value="10">10×</option><option value="20" selected>20×</option><option value="40">40×</option><option value="120">120×</option>
+    </select>
+    <input type="range" id="seek" min="0" max="5760" step="60" value="0" aria-label="Seek match time">
+  </div>
+</header>
+
+<main>
+  <section class="ask">
+    <h2>Ask the analyst</h2>
+    <form id="askForm">
+      <input type="text" id="q" placeholder="Why did we lose the midfield? Who should come on next?" autocomplete="off">
+      <button type="submit">Ask</button>
+    </form>
+    <div class="answer muted" id="answer">Answers appear here.</div>
+  </section>
+
+  <section>
+    <h2>Live feed</h2>
+    <div class="filters">
+      <label><input type="checkbox" id="keyOnly"> Key events only</label>
+      <label><input type="checkbox" id="paOnly"> Stadium announcements only</label>
+    </div>
+    <div class="feed" id="feed"></div>
+  </section>
+
+  <div style="display:flex;flex-direction:column;gap:16px">
+    <section>
+      <h2>Match stats</h2>
+      <div class="legend"><span><span class="swatch" style="background:var(--home)"></span>Fulham</span><span><span class="swatch" style="background:var(--away)"></span>Thames Athletic</span></div>
+      <div id="stats"></div>
+    </section>
+    <section>
+      <h2>Momentum: Fulham possession by 5 minutes</h2>
+      <div class="momentum" id="momentum"><div class="mid"></div></div>
+      <div class="sub">Bar above the line = Fulham share above 50%, below = Thames. Hover for details.</div>
+    </section>
+    <section>
+      <h2>Fatigue (stamina 0–100)</h2>
+      <div class="tabs"><button id="tabHome" class="on">Fulham</button><button id="tabAway">Thames Athletic</button></div>
+      <div id="fatigue"></div>
+    </section>
+  </div>
+</main>
+<div class="tip" id="tip"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const ICON = { goal: '⚽', yellow_card: '🟨', red_card: '🟥', substitution: '🔁', tactic: '🧠', stadium: '📢', shot: '🎯', corner: '🚩', offside: '🚩', foul: '⚠️', tackle: '🛡️', turnover: '↩️', kickoff: '⏱️', half_time: '⏱️', full_time: '⏱️', added_time: '⏱️' };
+const KEY = new Set(['goal', 'yellow_card', 'red_card', 'substitution', 'tactic', 'half_time', 'full_time', 'kickoff']);
+let state = { events: [], stats: null, clock: null, tab: 'home' };
+
+function esc(s) { return String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
+
+function renderClock(c) {
+  state.clock = c;
+  $('score').textContent = `${c.score.home} – ${c.score.away}`;
+  $('clock').textContent = c.clock;
+  $('status').textContent = c.status.replace('_', ' ');
+  $('play').textContent = c.running ? '⏸ Pause' : '▶ Play';
+  if (!seeking) $('seek').value = c.t;
+  $('seek').max = c.total;
+  $('speed').value = String(c.speed);
+}
+
+function evHtml(e) {
+  const key = KEY.has(e.type);
+  const team = e.team ? `<span class="tm" style="background:var(--${e.team})"></span>` : '';
+  const pa = e.announcement ? `<div class="pa">PA: ${esc(e.announcement)}</div>` : '';
+  return `<div class="ev ${key ? 'key' : ''}" data-type="${e.type}" data-pa="${e.announcement ? 1 : 0}"><span class="min">${esc(e.display)}</span><span>${ICON[e.type] || '•'}</span><div>${team}${esc(e.text)}${pa}</div></div>`;
+}
+function renderFeed() {
+  const keyOnly = $('keyOnly').checked, paOnly = $('paOnly').checked;
+  const evs = state.events.filter((e) => (!keyOnly || KEY.has(e.type)) && (!paOnly || e.announcement));
+  $('feed').innerHTML = evs.slice().reverse().map(evHtml).join('') || '<div class="sub">Press Play to kick off.</div>';
+}
+
+function statRow(label, h, a, fmt = (x) => x) {
+  const total = (Number(h) || 0) + (Number(a) || 0);
+  const hp = total ? (h / total) * 100 : 50;
+  return `<div class="row"><span class="l">${fmt(h)}</span><div><div class="lbl">${label}</div><div class="split"><div style="width:${hp}%;background:var(--home)"></div><div style="width:${100 - hp}%;background:var(--away)"></div></div></div><span class="r">${fmt(a)}</span></div>`;
+}
+function renderStats() {
+  const s = state.stats; if (!s) return;
+  const H = s.match.Fulham, A = s.match['Thames Athletic'];
+  const h10 = s.last10.Fulham, a10 = s.last10['Thames Athletic'];
+  const pctf = (x) => (x == null ? '–' : `${x}%`);
+  $('stats').innerHTML = [
+    statRow('Possession', H.possession_pct, A.possession_pct, pctf),
+    statRow('Possession, last 10 min', h10.possession_pct, a10.possession_pct, pctf),
+    statRow('Midfield duels won', H.midfield_duels_won, A.midfield_duels_won),
+    statRow('Midfield duels, last 10 min', h10.midfield_duels_won, a10.midfield_duels_won),
+    statRow('Shots', H.shots, A.shots),
+    statRow('xG', H.xg, A.xg),
+    statRow('Pass accuracy', H.pass_accuracy_pct, A.pass_accuracy_pct, pctf),
+  ].join('');
+  renderMomentum(); renderFatigue();
+}
+function renderMomentum() {
+  const box = $('momentum');
+  const ms = state.stats.momentum;
+  box.innerHTML = '<div class="mid"></div>' + ms.map((b, k) => {
+    const d = b.fulham_possession_pct - 50; // -50..50
+    const h = Math.min(50, Math.abs(d) * 2.5); // scale so 20pt swing fills the half
+    const bar = d >= 0 ? `<div style="height:${50 - h}%"></div><div class="up" style="height:${h}%"></div><div style="height:50%"></div>`
+                       : `<div style="height:50%"></div><div class="dn" style="height:${h}%"></div>`;
+    return `<div class="b" data-k="${k}">${bar}</div>`;
+  }).join('');
+  box.querySelectorAll('.b').forEach((el) => {
+    el.onmousemove = (ev) => {
+      const b = ms[el.dataset.k];
+      const tip = $('tip');
+      tip.innerHTML = `<b>${b.minutes}'</b><br>Fulham possession ${b.fulham_possession_pct}%<br>Fulham midfield duels won ${b.fulham_midfield_duel_win_pct ?? '–'}%<br>xG ${b.fulham_xg} – ${b.thames_xg}${b.goals.length ? '<br>⚽ ' + b.goals.join(', ') : ''}`;
+      tip.style.display = 'block'; tip.style.left = ev.clientX + 12 + 'px'; tip.style.top = ev.clientY + 12 + 'px';
+    };
+    el.onmouseleave = () => ($('tip').style.display = 'none');
+  });
+}
+function renderFatigue() {
+  const list = (state.tab === 'home' ? state.stats.home : state.stats.away).filter((p) => p.status === 'on_pitch');
+  const col = (f) => (f === 'fresh' ? 'var(--good)' : f === 'tiring' ? 'var(--warning)' : 'var(--critical)');
+  const icon = (f) => (f === 'fresh' ? '✓ fresh' : f === 'tiring' ? '▲ tiring' : '■ exhausted');
+  $('fatigue').innerHTML = list.map((p) => `<div class="pl"><span class="no">${p.number}</span><span>${esc(p.name)} <span class="flag">${p.position}${p.yellow_cards ? ' 🟨' : ''}</span></span><div class="meter" title="${p.stamina}"><div style="width:${p.stamina}%;background:${col(p.fatigue)}"></div></div><span class="flag">${Math.round(p.stamina)} ${icon(p.fatigue)}</span></div>`).join('');
+}
+
+// live stream
+const es = new EventSource('/api/stream');
+es.addEventListener('sync', (m) => { const d = JSON.parse(m.data); state.events = d.events; state.stats = d.stats; renderClock(d.clock); renderFeed(); renderStats(); });
+es.addEventListener('event', (m) => { state.events.push(JSON.parse(m.data)); renderFeed(); });
+es.addEventListener('clock', (m) => renderClock(JSON.parse(m.data)));
+es.addEventListener('stats', (m) => { state.stats = JSON.parse(m.data); renderStats(); });
+
+// controls
+const control = (action, value) => fetch('/api/control', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, value }) });
+$('play').onclick = () => control(state.clock?.running ? 'pause' : 'play');
+$('reset').onclick = () => control('reset');
+$('speed').onchange = (e) => control('speed', e.target.value);
+let seeking = false;
+$('seek').oninput = () => (seeking = true);
+$('seek').onchange = (e) => { seeking = false; control('seek', e.target.value); };
+$('keyOnly').onchange = renderFeed; $('paOnly').onchange = renderFeed;
+$('tabHome').onclick = () => { state.tab = 'home'; $('tabHome').classList.add('on'); $('tabAway').classList.remove('on'); renderFatigue(); };
+$('tabAway').onclick = () => { state.tab = 'away'; $('tabAway').classList.add('on'); $('tabHome').classList.remove('on'); renderFatigue(); };
+
+// ask
+$('askForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const question = $('q').value.trim(); if (!question) return;
+  $('answer').className = 'answer muted'; $('answer').textContent = 'Thinking…';
+  try {
+    const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question }) });
+    const d = await r.json();
+    $('answer').className = d.answer ? 'answer' : 'answer muted';
+    $('answer').textContent = d.answer || d.error || 'No answer.';
+  } catch (err) { $('answer').textContent = 'Request failed: ' + err.message; }
+};
+</script>
+</body>
+</html>
