@@ -4,46 +4,52 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Moment Machine</title>
+<link rel="stylesheet" href="/vendor/fonts/fonts.css">
+<link rel="stylesheet" href="/vendor/fa/css/all.min.css">
 <style>
   :root {
     color-scheme: dark;
-    --page: #0b0716; --panel: #150e29; --panel-2: #1f1640; --border: rgba(233,196,106,0.16);
-    --text: #f4efe2; --text-2: #9a90b8; --grid: #2c2350;
-    --home: #f4f1e8; --away: #e76624; --gold: #e9c46a; --cream: #f1e4c3;
-    --good: #0aac23; --warning: #fbb315; --critical: #dc3c3d;
-    --cond: "Bahnschrift Condensed", "Bahnschrift", "Arial Narrow", system-ui, sans-serif;
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    /* palette: black & white + floodlight. AAA contrast, colour-blind safe (no red/green pairs) */
+    --page: #0A0A0B; --page-2: #111214; --panel: #17181B; --panel-2: #222429; --line: #3A3D44; --grid: #2C2F35;
+    --text: #F5F5F2; --text-2: #B4B7BE; --text-3: #8E929A;
+    --accent: #D4FF00; --gold: var(--accent); --cream: #F5F5F2; --glow: #1C2400;
+    --home: #FFFFFF; --away: #FF7A1A;
+    --ink: #050506; --on-accent: #0A0A0B; --on-accent-2: #3B4500; --on-light: #0A0A0B;
+    --good: #56B4E9; --warning: #FFC20A; --critical: #FF6B9A; --yes: #56B4E9; --no: #FF6B9A;
+    --border: color-mix(in srgb, var(--text) 14%, transparent);
+    --cond: "Lilita One", "Arial Black", system-ui, sans-serif;
+    font-family: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
   }
   * { box-sizing: border-box; }
   body { margin: 0; color: var(--text); min-height: 100vh;
     background:
-      linear-gradient(115deg, transparent 0 62%, rgba(124,77,255,.10) 62% 64%, transparent 64%),
-      linear-gradient(65deg, transparent 0 20%, rgba(233,196,106,.05) 20% 21%, transparent 21%),
-      radial-gradient(ellipse at 50% -10%, #2a1a5c 0%, #120b26 45%, var(--page) 75%); }
+      linear-gradient(115deg, transparent 0 62%, color-mix(in srgb, var(--accent) 6%, transparent) 62% 64%, transparent 64%),
+      linear-gradient(65deg, transparent 0 20%, color-mix(in srgb, var(--accent) 5%, transparent) 20% 21%, transparent 21%),
+      radial-gradient(ellipse at 50% -10%, var(--glow) 0%, var(--page-2) 45%, var(--page) 75%); }
   /* HUD frame: gold corner brackets + crosshair marks */
   .frame { position: relative; }
   .frame::before, .frame::after { content: ''; position: absolute; width: 18px; height: 18px; pointer-events: none; z-index: 3; }
   .frame::before { left: -4px; top: -4px; border-left: 2px solid var(--gold); border-top: 2px solid var(--gold); }
   .frame::after { right: -4px; bottom: -4px; border-right: 2px solid var(--gold); border-bottom: 2px solid var(--gold); }
-  .micro { position: absolute; font-family: var(--cond); font-size: 11px; letter-spacing: .18em; color: rgba(233,196,106,.7); text-transform: uppercase; pointer-events: none; z-index: 3; }
-  .cross { position: absolute; color: rgba(233,196,106,.55); font-size: 16px; line-height: 1; pointer-events: none; z-index: 3; }
+  .micro { position: absolute; font-family: var(--cond); font-size: 11px; letter-spacing: .18em; color: color-mix(in srgb, var(--accent) 70%, transparent); text-transform: uppercase; pointer-events: none; z-index: 3; }
+  .cross { position: absolute; color: color-mix(in srgb, var(--accent) 55%, transparent); font-size: 16px; line-height: 1; pointer-events: none; z-index: 3; }
   .cond { font-family: var(--cond); font-stretch: condensed; text-transform: uppercase; letter-spacing: .04em; }
   .slant { clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
   button, select, input[type=text] { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 7px 12px; font: inherit; font-size: 14px; }
-  button { cursor: pointer; } button:hover { border-color: #4a5670; } button:disabled { opacity: .5; cursor: default; }
-  .go { background: var(--gold); color: #1a0f33; font-family: var(--cond); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; border: none; padding: 9px 18px; }
+  button { cursor: pointer; } button:hover { border-color: var(--line); } button:disabled { opacity: .5; cursor: default; }
+  .go { background: var(--gold); color: var(--on-accent); font-family: var(--cond); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; border: none; padding: 9px 18px; }
   .go:hover { background: var(--cream); }
 
   /* top: score bug + controls */
   .top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 12px 20px 6px; gap: 12px; }
-  .bug { display: flex; align-items: stretch; height: 56px; filter: drop-shadow(0 6px 20px rgba(0,0,0,.6)); }
+  .bug { display: flex; align-items: stretch; height: 56px; filter: drop-shadow(0 6px 20px color-mix(in srgb, var(--ink) 60%, transparent)); }
   .bug .team { display: flex; align-items: center; gap: 10px; padding: 0 26px; font-family: var(--cond); font-weight: 700; font-size: 24px; letter-spacing: .06em; }
-  .bug .home { background: linear-gradient(90deg, #1f1640, #f4f1e8); color: #150e29; clip-path: polygon(18px 0, 100% 0, 100% 100%, 0 100%); }
-  .bug .away { background: linear-gradient(270deg, #1f1640, var(--away)); clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%); }
-  .bug .num { background: #120b26; color: var(--cream); display: flex; align-items: center; justify-content: center; width: 64px; font-family: var(--cond); font-weight: 700; font-size: 40px; font-variant-numeric: tabular-nums; }
-  .bug .clock { background: var(--gold); color: #1a0f33; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 16px; font-family: var(--cond); font-weight: 700; }
+  .bug .home { background: linear-gradient(90deg, var(--panel-2), var(--home)); color: var(--on-light); clip-path: polygon(18px 0, 100% 0, 100% 100%, 0 100%); }
+  .bug .away { background: linear-gradient(270deg, var(--panel-2), var(--away)); clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%); }
+  .bug .num { background: var(--page-2); color: var(--cream); display: flex; align-items: center; justify-content: center; width: 64px; font-family: var(--cond); font-weight: 700; font-size: 40px; font-variant-numeric: tabular-nums; }
+  .bug .clock { background: var(--gold); color: var(--on-accent); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 16px; font-family: var(--cond); font-weight: 700; }
   .bug .clock .t { font-size: 26px; line-height: 1; font-variant-numeric: tabular-nums; }
-  .bug .clock .h { font-size: 11px; letter-spacing: .1em; color: #5b4580; }
+  .bug .clock .h { font-size: 11px; letter-spacing: .1em; color: var(--on-accent-2); }
   .controls { display: flex; gap: 6px; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
   input[type=range] { width: 170px; }
   .brand { font-family: var(--cond); font-weight: 700; font-size: 15px; letter-spacing: .14em; color: var(--text-2); text-transform: uppercase; }
@@ -60,52 +66,52 @@
   .cards.away .card .face { order: 2; }
   .face { width: 40px; height: 44px; object-fit: cover; clip-path: polygon(0 0, 100% 0, 100% 80%, 50% 100%, 0 80%); background: var(--panel-2); }
   .face.home { box-shadow: inset 0 -3px 0 var(--home); } .face.away { box-shadow: inset 0 -3px 0 var(--away); }
-  .card.mid { background: linear-gradient(90deg, #2a2050, var(--panel)); }
-  .cards.away .card.mid { background: linear-gradient(270deg, #2e2218, var(--panel)); }
+  .card.mid { background: linear-gradient(90deg, color-mix(in srgb, var(--text) 6%, var(--panel-2)), var(--panel)); }
+  .cards.away .card.mid { background: linear-gradient(270deg, color-mix(in srgb, var(--away) 14%, var(--panel)), var(--panel)); }
   .card .nm { font-family: var(--cond); font-weight: 700; font-size: 16px; letter-spacing: .04em; text-transform: uppercase; display: flex; justify-content: space-between; gap: 6px; }
   .cards.away .card .nm { flex-direction: row-reverse; }
   .card .nm small { color: var(--text-2); font-size: 12px; font-weight: 600; }
   .hpbar { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; margin-top: 3px; height: 7px; }
   .cards.away .hpbar { direction: rtl; }
-  .hpbar i { background: #2c2350; }
+  .hpbar i { background: var(--grid); }
   .card.alarm { animation: alarm 1s ease-in-out infinite; }
-  @keyframes alarm { 50% { box-shadow: inset 0 0 0 2px var(--critical), 0 0 18px rgba(220,60,61,.5); } }
+  @keyframes alarm { 50% { box-shadow: inset 0 0 0 2px var(--critical), 0 0 18px color-mix(in srgb, var(--critical) 50%, transparent); } }
   .tagmid { font-size: 10px; color: var(--text-2); letter-spacing: .1em; }
 
   /* pitch (minimap) */
   .pitch-wrap { position: relative; }
-  svg.pitch { width: 100%; height: auto; display: block; background: radial-gradient(ellipse at center, #1b1440 0%, #110b25 80%); border: 1px solid var(--border); }
-  .pitch .line { fill: none; stroke: rgba(233,196,106,.22); stroke-width: 2.5; }
+  svg.pitch { width: 100%; height: auto; display: block; background: radial-gradient(ellipse at center, var(--page-2) 0%, var(--page-2) 80%); border: 1px solid var(--border); }
+  .pitch .line { fill: none; stroke: color-mix(in srgb, var(--accent) 22%, transparent); stroke-width: 2.5; }
   .pl { transition: transform 1.4s ease-in-out; }
-  .pl circle.body { stroke: #070b12; stroke-width: 2; }
+  .pl circle.body { stroke: var(--ink); stroke-width: 2; }
   .pl circle.ring { fill: none; stroke-width: 5; }
   .pl text.no { font-family: var(--cond); font-size: 16px; font-weight: 700; text-anchor: middle; dominant-baseline: central; fill: #fff; }
-  .pl text.nm { font-family: var(--cond); font-size: 16px; font-weight: 700; text-anchor: middle; fill: #fff; paint-order: stroke; stroke: #070b12; stroke-width: 4px; text-transform: uppercase; letter-spacing: .04em; }
-  .pl text.tag { font-family: var(--cond); font-size: 17px; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: #070b12; stroke-width: 4px; }
+  .pl text.nm { font-family: var(--cond); font-size: 16px; font-weight: 700; text-anchor: middle; fill: #fff; paint-order: stroke; stroke: var(--ink); stroke-width: 4px; text-transform: uppercase; letter-spacing: .04em; }
+  .pl text.tag { font-family: var(--cond); font-size: 17px; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: var(--ink); stroke-width: 4px; }
   .pl.alarm circle.ring { animation: pulse 1s ease-in-out infinite; }
   @keyframes pulse { 50% { stroke-width: 12; stroke-opacity: .45; } }
   .ball { transition: transform 1.1s cubic-bezier(.3,.7,.4,1); }
   .zone { transition: opacity .6s; }
   .overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; opacity: 0; transition: opacity .3s, transform .3s; transform: scale(.96); text-align: center; }
   .overlay.on { opacity: 1; transform: scale(1); }
-  .overlay .big { font-family: var(--cond); font-size: 110px; font-weight: 700; letter-spacing: .06em; line-height: .9; text-transform: uppercase; text-shadow: 0 0 40px currentColor, 0 6px 24px rgba(0,0,0,.8); }
-  .overlay .small { margin-top: 10px; font-family: var(--cond); font-size: 24px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; background: rgba(7,11,18,.85); padding: 6px 22px; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
+  .overlay .big { font-family: var(--cond); font-size: 110px; font-weight: 700; letter-spacing: .06em; line-height: .9; text-transform: uppercase; text-shadow: 0 0 40px currentColor, 0 6px 24px color-mix(in srgb, var(--ink) 80%, transparent); }
+  .overlay .small { margin-top: 10px; font-family: var(--cond); font-size: 24px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; background: color-mix(in srgb, var(--ink) 85%, transparent); padding: 6px 22px; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
   .banner { position: absolute; left: 0; top: 12px; display: flex; align-items: stretch; opacity: 0; transform: translateX(-20px); transition: opacity .4s, transform .4s; pointer-events: none; }
   .banner.on { opacity: 1; transform: none; }
-  .banner .a { background: var(--critical); padding: 6px 18px 6px 14px; font-family: var(--cond); font-weight: 700; font-size: 18px; letter-spacing: .08em; text-transform: uppercase; clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); display: flex; align-items: center; }
-  .banner .b { background: rgba(7,11,18,.9); margin-left: -6px; padding: 4px 22px; font-family: var(--cond); font-weight: 700; font-size: 30px; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); display: flex; align-items: center; gap: 8px; }
+  .banner .a { background: var(--critical); color: var(--on-light); padding: 6px 18px 6px 14px; font-family: var(--cond); font-weight: 700; font-size: 18px; letter-spacing: .08em; text-transform: uppercase; clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); display: flex; align-items: center; }
+  .banner .b { background: color-mix(in srgb, var(--ink) 90%, transparent); margin-left: -6px; padding: 4px 22px; font-family: var(--cond); font-weight: 700; font-size: 30px; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); display: flex; align-items: center; gap: 8px; }
   .banner .b .h { color: var(--home); } .banner .b .w { color: var(--away); }
   .feedk { position: absolute; right: 8px; top: 10px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; pointer-events: none; }
-  .kf { display: flex; align-items: center; gap: 8px; background: rgba(7,11,18,.82); padding: 4px 12px; font-family: var(--cond); font-weight: 700; font-size: 16px; letter-spacing: .04em; text-transform: uppercase; animation: slidein .35s ease-out; }
-  .kf .h { color: #ffffff; } .kf .w { color: #ff9a64; } .kf .x { color: var(--text-2); font-size: 14px; }
+  .kf { display: flex; align-items: center; gap: 8px; background: color-mix(in srgb, var(--ink) 82%, transparent); padding: 4px 12px; font-family: var(--cond); font-weight: 700; font-size: 16px; letter-spacing: .04em; text-transform: uppercase; animation: slidein .35s ease-out; }
+  .kf .h { color: #ffffff; } .kf .w { color: var(--away); } .kf .x { color: var(--text-2); font-size: 14px; }
   .kf.home { border-right: 3px solid var(--home); } .kf.away { border-right: 3px solid var(--away); }
   @keyframes slidein { from { transform: translateX(30px); opacity: 0; } }
 
   /* lower third: the caster line */
-  .lower { margin: 10px 20px 0; display: grid; grid-template-columns: auto 1fr auto; align-items: stretch; background: linear-gradient(90deg, rgba(31,22,64,.98), rgba(21,14,41,.9)); border: 1px solid var(--border); min-height: 64px; }
-  .lower .tagm { background: var(--cream); color: #1a0f33; font-family: var(--cond); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 0 22px 0 16px; display: flex; flex-direction: column; justify-content: center; clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
-  .lower .tagm small { font-size: 11px; color: #5b4580; letter-spacing: .1em; }
-  .lower.warning .tagm { background: var(--warning); } .lower.danger .tagm { background: var(--critical); color: #fff; }
+  .lower { margin: 10px 20px 0; display: grid; grid-template-columns: auto 1fr auto; align-items: stretch; background: linear-gradient(90deg, var(--panel-2), var(--panel)); border: 1px solid var(--border); min-height: 64px; }
+  .lower .tagm { background: var(--cream); color: var(--on-accent); font-family: var(--cond); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 0 22px 0 16px; display: flex; flex-direction: column; justify-content: center; clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
+  .lower .tagm small { font-size: 11px; color: var(--on-accent-2); letter-spacing: .1em; }
+  .lower.warning .tagm { background: var(--warning); } .lower.danger .tagm { background: var(--critical); color: var(--on-light); }
   .lower .head { padding: 8px 18px; display: flex; flex-direction: column; justify-content: center; }
   .lower .head .hl { font-family: var(--cond); font-weight: 700; font-size: 28px; color: var(--cream); letter-spacing: .03em; text-transform: uppercase; line-height: 1.05; }
   .lower .head .why { font-size: 14px; color: var(--text-2); margin-top: 6px; line-height: 1.4; }
@@ -113,23 +119,23 @@
   .lower .chips { display: flex; gap: 6px; align-items: center; padding: 8px 12px; flex-wrap: wrap; }
   .chip { background: var(--panel-2); padding: 6px 12px; font-family: var(--cond); font-weight: 700; font-size: 16px; letter-spacing: .04em; text-transform: uppercase; display: flex; gap: 8px; align-items: center; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
   .chip .v { color: #fff; } .chip .k { color: var(--text-2); font-size: 13px; }
-  .chip.bad .v { color: #ff6b6b; }
+  .chip.bad .v { color: var(--critical); }
   .whybtn { background: none; border: none; color: var(--text-2); font-family: var(--cond); text-transform: uppercase; letter-spacing: .08em; font-size: 14px; padding: 0 6px; }
-  .thinking { font-size: 11px; color: #4a5670; letter-spacing: .08em; }
-  .thinking.on::before { content: '● '; color: #c99000; animation: blink 1s infinite; }
+  .thinking { font-size: 11px; color: var(--line); letter-spacing: .08em; }
+  .thinking.on::before { content: '● '; color: var(--warning); animation: blink 1s infinite; }
   @keyframes blink { 50% { opacity: .2; } }
 
   /* rounds strip */
   .rounds { margin: 10px 20px 0; }
-  .strip-head { display: flex; justify-content: space-between; font-family: var(--cond); font-size: 13px; color: rgba(233,196,106,.75); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 5px; }
+  .strip-head { display: flex; justify-content: space-between; font-family: var(--cond); font-size: 13px; color: color-mix(in srgb, var(--accent) 75%, transparent); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 5px; }
   .strip { display: grid; grid-template-columns: repeat(18, 1fr); gap: 3px; }
   .rnd { background: var(--panel); border-bottom: 3px solid var(--grid); padding: 5px 2px; text-align: center; cursor: pointer; font-family: var(--cond); font-size: 12px; color: var(--text-2); min-height: 46px; position: relative; }
-  .rnd.home { border-bottom-color: var(--home); background: linear-gradient(0deg, rgba(244,241,232,.22), var(--panel)); }
-  .rnd.away { border-bottom-color: var(--away); background: linear-gradient(0deg, rgba(231,102,36,.25), var(--panel)); }
+  .rnd.home { border-bottom-color: var(--home); background: linear-gradient(0deg, color-mix(in srgb, var(--home) 22%, transparent), var(--panel)); }
+  .rnd.away { border-bottom-color: var(--away); background: linear-gradient(0deg, color-mix(in srgb, var(--away) 25%, transparent), var(--panel)); }
   .rnd:hover { filter: brightness(1.3); }
   .rnd .ic { font-size: 13px; line-height: 16px; min-height: 16px; color: var(--text); }
   .rnd.empty { opacity: .35; cursor: default; }
-  .rnd .ci { position: absolute; left: 50%; transform: translateX(-50%); top: -9px; background: var(--good); color: #fff; font-size: 10px; font-weight: 700; padding: 1px 5px; white-space: nowrap; letter-spacing: .06em; }
+  .rnd .ci { position: absolute; left: 50%; transform: translateX(-50%); top: -9px; background: var(--good); color: var(--on-light); font-size: 10px; font-weight: 700; padding: 1px 5px; white-space: nowrap; letter-spacing: .06em; }
 
   /* bottom: make the call + ask */
   .bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 20px; }
@@ -138,75 +144,75 @@
   h2 { font-family: var(--cond); font-size: 15px; text-transform: uppercase; letter-spacing: .12em; color: var(--gold); margin: 0 0 8px; font-weight: 700; }
   .opt { margin: 8px 0; font-size: 14px; }
   .opt .nm { display: flex; justify-content: space-between; margin-bottom: 3px; font-family: var(--cond); font-weight: 700; font-size: 17px; text-transform: uppercase; letter-spacing: .04em; }
-  .opt.best .nm span::after { content: ' ★ BEST'; color: var(--warning); font-size: 13px; }
   .meter { height: 10px; background: var(--grid); overflow: hidden; }
   .meter div { height: 100%; transition: width .6s; }
   .sub { font-size: 12px; color: var(--text-2); }
   .answer { margin-top: 8px; line-height: 1.45; font-size: 15px; }
-  .src { font-size: 11px; color: #4a5670; margin-top: 8px; letter-spacing: .04em; }
+  .src { font-size: 11px; color: var(--line); margin-top: 8px; letter-spacing: .04em; }
 
   /* make the call: agent-select style */
   .picks { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
-  .pick { width: 132px; background: linear-gradient(180deg, var(--panel-2), #0e0920); clip-path: polygon(0 0, 100% 0, 100% 88%, 50% 100%, 0 88%); padding-bottom: 22px; text-align: center; position: relative; border-top: 3px solid var(--grid); }
+  .pick { width: 132px; background: linear-gradient(180deg, var(--panel-2), var(--page-2)); clip-path: polygon(0 0, 100% 0, 100% 88%, 50% 100%, 0 88%); padding-bottom: 22px; text-align: center; position: relative; border-top: 3px solid var(--grid); }
   .pick img { width: 100%; height: 150px; object-fit: cover; display: block; filter: saturate(.9); }
   .pick .ph { height: 150px; display: flex; align-items: center; justify-content: center; font-family: var(--cond); font-size: 18px; color: var(--text-2); letter-spacing: .1em; }
   .pick .pct { font-family: var(--cond); font-weight: 700; font-size: 40px; line-height: 1; margin-top: 6px; color: var(--cream); }
   .pick .lbl { font-family: var(--cond); font-weight: 700; font-size: 15px; text-transform: uppercase; letter-spacing: .05em; padding: 0 6px; }
   .pick .off { font-size: 11px; color: var(--text-2); letter-spacing: .06em; text-transform: uppercase; }
   .pick.best { border-top-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
-  .pick.best::before { content: 'BEST CALL'; position: absolute; top: 8px; left: 50%; transform: translateX(-50%); background: var(--gold); color: #1a0f33; font-family: var(--cond); font-weight: 700; font-size: 12px; letter-spacing: .1em; padding: 2px 8px; z-index: 2; }
-  .vs { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; background: linear-gradient(110deg, rgba(244,241,232,.95) 0 46%, #150e29 46% 54%, rgba(231,102,36,.95) 54% 100%); opacity: 0; pointer-events: none; transition: opacity .5s; z-index: 4; }
+  .pick.best::before { content: 'BEST CALL'; position: absolute; top: 8px; left: 50%; transform: translateX(-50%); background: var(--gold); color: var(--on-accent); font-family: var(--cond); font-weight: 700; font-size: 12px; letter-spacing: .1em; padding: 2px 8px; z-index: 2; }
+  .vs { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; background: linear-gradient(110deg, color-mix(in srgb, var(--home) 95%, transparent) 0 46%, var(--on-light) 46% 54%, color-mix(in srgb, var(--away) 95%, transparent) 54% 100%); opacity: 0; pointer-events: none; transition: opacity .5s; z-index: 4; }
   .vs.on { opacity: 1; }
   .vs .t { font-family: var(--cond); font-weight: 700; font-size: 64px; text-transform: uppercase; letter-spacing: .04em; text-align: center; line-height: .95; }
-  .vs .t.h { color: #150e29; } .vs .t.a { color: #1a0f33; }
-  .vs .x { font-family: var(--cond); font-weight: 700; font-size: 90px; color: var(--gold); text-shadow: 0 0 30px rgba(233,196,106,.6); }
+  .vs .t.h { color: var(--on-light); } .vs .t.a { color: var(--on-accent); }
+  .vs .x { font-family: var(--cond); font-weight: 700; font-size: 90px; color: var(--gold); text-shadow: 0 0 30px color-mix(in srgb, var(--accent) 60%, transparent); }
   .vs .meta { position: absolute; bottom: 18px; left: 0; right: 0; text-align: center; font-family: var(--cond); letter-spacing: .3em; font-size: 15px; color: #fff; text-transform: uppercase; text-shadow: 0 2px 8px #000; }
 
   /* engine room: each Modal / ClickHouse service lights up while it works */
   .engine { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; padding: 4px 20px 8px; }
   @media (max-width: 1100px) { .engine { grid-template-columns: repeat(2, 1fr); } }
-  .eng { display: grid; grid-template-columns: 30px 1fr; gap: 8px; align-items: center; background: linear-gradient(90deg, var(--panel-2), var(--panel)); border: 1px solid var(--border); border-left: 3px solid #3a2f63; padding: 6px 10px; transition: box-shadow .3s, border-color .3s, background .3s; min-height: 58px; }
+  .eng { display: grid; grid-template-columns: 30px 1fr; gap: 8px; align-items: center; background: linear-gradient(90deg, var(--panel-2), var(--panel)); border: 1px solid var(--border); border-left: 3px solid var(--line); padding: 6px 10px; transition: box-shadow .3s, border-color .3s, background .3s; min-height: 58px; }
   .eng .ic { font-size: 20px; text-align: center; filter: grayscale(.6); transition: filter .3s; }
   .eng .k { font-family: var(--cond); font-weight: 700; font-size: 12px; letter-spacing: .14em; color: var(--gold); text-transform: uppercase; }
   .eng .n { font-family: var(--cond); font-weight: 700; font-size: 16px; letter-spacing: .03em; text-transform: uppercase; line-height: 1.1; }
   .eng .d { font-size: 12px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .eng.busy { border-left-color: var(--gold); background: linear-gradient(90deg, #3a2a10, var(--panel)); animation: engglow 1s ease-in-out infinite; }
+  .eng.busy { border-left-color: var(--gold); background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 16%, var(--panel)), var(--panel)); animation: engglow 1s ease-in-out infinite; }
   .eng.busy .ic { filter: none; } .eng.busy .d { color: var(--cream); }
   .eng.busy .d::before { content: '● '; color: var(--gold); }
   .eng.done { border-left-color: var(--good); } .eng.done .ic { filter: none; }
   .eng.err { border-left-color: var(--critical); }
-  @keyframes engglow { 50% { box-shadow: 0 0 22px rgba(233,196,106,.45); } }
+  @keyframes engglow { 50% { box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 45%, transparent); } }
   .sqs { display: inline-flex; gap: 3px; margin-left: 6px; vertical-align: middle; }
-  .sqs i { width: 9px; height: 9px; background: #3a2f63; display: inline-block; }
+  .sqs i { width: 9px; height: 9px; background: var(--line); display: inline-block; }
   .sqs i.on { background: var(--gold); box-shadow: 0 0 6px var(--gold); }
   .rows { font-family: var(--cond); font-weight: 700; color: var(--cream); font-variant-numeric: tabular-nums; }
 
   /* ---------- the crowd game ---------- */
-  .vs .qrbox { position: absolute; right: 18px; bottom: 44px; background: #fff; padding: 8px; text-align: center; box-shadow: 0 0 0 3px var(--gold), 0 10px 40px rgba(0,0,0,.6); }
+  .vs .qrbox { position: absolute; right: 18px; bottom: 44px; background: #fff; padding: 8px; text-align: center; box-shadow: 0 0 0 3px var(--gold), 0 10px 40px color-mix(in srgb, var(--ink) 60%, transparent); }
   .vs .qrbox img { display: block; width: 168px; height: 168px; image-rendering: pixelated; }
-  .vs .qrbox b { display: block; font-family: var(--cond); color: #1a0f33; font-size: 20px; letter-spacing: .08em; margin-top: 4px; }
+  .vs .qrbox b { display: block; font-family: var(--cond); color: var(--on-accent); font-size: 20px; letter-spacing: .08em; margin-top: 4px; }
   .vs .scan { position: absolute; left: 0; right: 0; top: 16px; text-align: center; font-family: var(--cond); font-weight: 700; font-size: 22px; letter-spacing: .3em; color: #fff; text-shadow: 0 2px 10px #000; }
   .predbar { position: absolute; left: 50%; bottom: 14px; transform: translate(-50%, 20px); width: min(640px, 86%); opacity: 0; transition: all .4s; pointer-events: none; z-index: 3; }
   .predbar.on { opacity: 1; transform: translate(-50%, 0); }
-  .predbar .q { display: flex; justify-content: space-between; align-items: center; background: rgba(7,11,18,.92); padding: 6px 14px; font-family: var(--cond); font-weight: 700; font-size: 22px; text-transform: uppercase; letter-spacing: .04em; border-top: 2px solid var(--gold); }
+  .predbar .q { display: flex; justify-content: space-between; align-items: center; background: color-mix(in srgb, var(--ink) 92%, transparent); padding: 6px 14px; font-family: var(--cond); font-weight: 700; font-size: 22px; text-transform: uppercase; letter-spacing: .04em; border-top: 2px solid var(--gold); }
   .predbar .q .k { color: var(--gold); font-size: 14px; letter-spacing: .16em; margin-right: 10px; }
   .predbar .q .tm { color: var(--cream); font-variant-numeric: tabular-nums; }
   .predbar .sp { display: flex; height: 34px; font-family: var(--cond); font-weight: 700; font-size: 20px; }
   .predbar .sp div { display: flex; align-items: center; padding: 0 12px; transition: flex-grow .8s; white-space: nowrap; overflow: hidden; min-width: 0; }
-  .predbar .sp .y { background: var(--good); } .predbar .sp .n { background: var(--critical); justify-content: flex-end; }
+  .predbar .sp .y { background: var(--yes); color: var(--on-light); } .predbar .sp .n { background: var(--no); color: var(--on-light); justify-content: flex-end; }
   .rain { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; }
   .rain span { position: absolute; bottom: -40px; font-size: 34px; animation: rise 2.6s ease-out forwards; }
   @keyframes rise { to { transform: translateY(-560px) scale(1.4); opacity: 0; } }
-  .rxwin { position: absolute; left: 12px; bottom: 14px; background: var(--gold); color: #1a0f33; font-family: var(--cond); font-weight: 700; font-size: 20px; letter-spacing: .08em; text-transform: uppercase; padding: 6px 16px; clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); opacity: 0; transition: opacity .3s; z-index: 3; animation: throb .8s ease-in-out infinite; }
+  .rxwin { position: absolute; left: 12px; bottom: 14px; background: var(--gold); color: var(--on-accent); font-family: var(--cond); font-weight: 700; font-size: 20px; letter-spacing: .08em; text-transform: uppercase; padding: 6px 16px; clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); opacity: 0; transition: opacity .3s; z-index: 3; animation: throb .8s ease-in-out infinite; }
   .rxwin.on { opacity: 1; }
   @keyframes throb { 50% { filter: brightness(1.25); } }
   .stamp { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; z-index: 4; opacity: 0; }
   .stamp.on { animation: stamp 4.6s ease-out forwards; }
   @keyframes stamp { 0% { opacity: 0; transform: scale(2.4); } 10% { opacity: 1; transform: scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: scale(.95); } }
-  .stamp .e { font-size: 190px; line-height: 1; filter: drop-shadow(0 10px 40px rgba(0,0,0,.7)); }
-  .stamp .t { margin-top: 6px; font-family: var(--cond); font-weight: 700; font-size: 26px; letter-spacing: .06em; text-transform: uppercase; background: rgba(7,11,18,.9); padding: 6px 22px; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
+  .ycard { color: #f5c518; }
+  .stamp .e { font-size: 190px; line-height: 1; filter: drop-shadow(0 10px 40px color-mix(in srgb, var(--ink) 70%, transparent)); }
+  .stamp .t { margin-top: 6px; font-family: var(--cond); font-weight: 700; font-size: 26px; letter-spacing: .06em; text-transform: uppercase; background: color-mix(in srgb, var(--ink) 90%, transparent); padding: 6px 22px; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
   .stamp .t b { color: var(--gold); }
-  .stamp .row2 { display: flex; gap: 12px; margin-top: 8px; font-family: var(--cond); font-weight: 700; font-size: 20px; background: rgba(7,11,18,.8); padding: 4px 14px; }
+  .stamp .row2 { display: flex; gap: 12px; margin-top: 8px; font-family: var(--cond); font-weight: 700; font-size: 20px; background: color-mix(in srgb, var(--ink) 80%, transparent); padding: 4px 14px; }
 
   .crowd { display: grid; grid-template-columns: 250px minmax(0, 1fr) 300px; gap: 12px; margin: 14px 20px; align-items: stretch; }
   @media (max-width: 1100px) { .crowd { grid-template-columns: 1fr; } }
@@ -218,17 +224,17 @@
   .standbtn { width: 100%; margin-top: 10px; }
   .noise { margin-top: 12px; }
   .noise .bars { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; height: 16px; margin-top: 4px; }
-  .noise .bars i { background: #2c2350; transition: background .4s; }
+  .noise .bars i { background: var(--grid); transition: background .4s; }
   .noise .bars i.on:nth-child(1), .noise .bars i.on:nth-child(2) { background: var(--good); }
   .noise .bars i.on:nth-child(3), .noise .bars i.on:nth-child(4) { background: var(--warning); }
   .noise .bars i.on:nth-child(5) { background: var(--critical); box-shadow: 0 0 14px var(--critical); }
   .vote .picks { margin-top: 6px; }
-  .pick .crowdbar { height: 6px; background: #2c2350; margin: 6px 10px 0; } .pick .crowdbar div { height: 100%; background: var(--cream); transition: width .6s; }
+  .pick .crowdbar { height: 6px; background: var(--grid); margin: 6px 10px 0; } .pick .crowdbar div { height: 100%; background: var(--cream); transition: width .6s; }
   .pick .two { display: grid; grid-template-columns: 1fr 1fr; margin-top: 6px; font-family: var(--cond); font-weight: 700; }
   .pick .two span { font-size: 26px; line-height: 1; } .pick .two small { display: block; font-size: 10px; letter-spacing: .12em; color: var(--text-2); }
   .pick .two .c span { color: var(--cream); } .pick .two .mch span { color: var(--gold); }
   .pick.crowdpick { border-top-color: var(--cream); } .pick.machinepick { box-shadow: 0 0 0 2px var(--gold); }
-  .pick.manager::after { content: 'MANAGER'; position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); background: var(--good); color: #fff; font-family: var(--cond); font-weight: 700; font-size: 12px; letter-spacing: .1em; padding: 2px 8px; }
+  .pick.manager::after { content: 'MANAGER'; position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); background: var(--good); color: var(--on-light); font-family: var(--cond); font-weight: 700; font-size: 12px; letter-spacing: .1em; padding: 2px 8px; }
   .verdict { margin-top: 8px; font-family: var(--cond); font-weight: 700; font-size: 18px; text-transform: uppercase; letter-spacing: .04em; color: var(--cream); }
   .lb { list-style: none; margin: 0; padding: 0; }
   .lb li { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: center; padding: 6px 8px; margin-bottom: 3px; background: linear-gradient(90deg, var(--panel-2), var(--panel)); font-family: var(--cond); font-weight: 700; font-size: 18px; text-transform: uppercase; animation: slidein .35s ease-out; }
@@ -237,7 +243,7 @@
   .rw { display: flex; gap: 6px; margin-top: 10px; }
   .rw div { flex: 1; text-align: center; background: var(--panel-2); padding: 6px 2px; font-family: var(--cond); font-size: 12px; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; }
   .rw div b { display: block; font-size: 22px; } .rw div em { font-style: normal; color: var(--gold); display: block; font-weight: 700; }
-  .chsrc { font-size: 11px; color: #6a5f8a; margin-top: 8px; letter-spacing: .04em; }
+  .chsrc { font-size: 11px; color: var(--text-3); margin-top: 8px; letter-spacing: .04em; }
 
   /* stadium screen mode (/screen): just the show */
   body.screen .engine, body.screen .controls, body.screen .rounds, body.screen .crowd, body.screen details.more, body.screen .whybtn, body.screen .cards { display: none !important; }
@@ -247,8 +253,18 @@
   .cornerqr { display: none; }
   body.screen .cornerqr { display: block; position: fixed; right: 18px; bottom: 18px; background: #fff; padding: 6px; text-align: center; z-index: 10; box-shadow: 0 0 0 3px var(--gold); }
   body.screen .cornerqr img { width: 130px; height: 130px; display: block; image-rendering: pixelated; }
-  body.screen .cornerqr b { font-family: var(--cond); color: #1a0f33; font-size: 15px; letter-spacing: .08em; }
+  body.screen .cornerqr b { font-family: var(--cond); color: var(--on-accent); font-size: 15px; letter-spacing: .08em; }
 
+  /* accessibility */
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .rx-fire { color: #ff7a2f; } .rx-clap { color: var(--accent); } .rx-shock { color: #8fd3ff; } .rx-laugh { color: #ffd84a; } .rx-angry { color: #ff5a5a; } .rx-sad { color: #9fb4ff; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    .rain, .fly { display: none !important; }
+  }
+  .eng .ic i { font-size: 20px; color: var(--gold); }
+  .rain span i { font-size: inherit; }
   /* details */
   details.more { margin: 0 20px 20px; background: var(--panel); border: 1px solid var(--border); padding: 10px 14px; }
   details.more summary { cursor: pointer; color: var(--text-2); font-family: var(--cond); font-size: 14px; text-transform: uppercase; letter-spacing: .1em; }
@@ -273,19 +289,19 @@
     <div class="team away">THAMES</div>
   </div>
   <div class="controls">
-    <button id="play" class="go">▶ Play</button>
-    <button id="reset" title="Restart">⟲</button>
+    <button id="play" class="go"><i class="fa-solid fa-play" aria-hidden="true"></i> Play</button>
+    <button id="reset" title="Restart" aria-label="Restart match"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
     <select id="speed" title="Replay speed"><option value="10">10×</option><option value="20" selected>20×</option><option value="40">40×</option><option value="120">120×</option></select>
     <input type="range" id="seek" min="0" max="5760" step="60" value="0" aria-label="Jump to minute">
   </div>
 </div>
 
 <div class="engine" id="engine">
-  <div class="eng" id="eng-llm"><div class="ic">🧠</div><div><div class="k">Modal GPU</div><div class="n">AI analyst · Qwen 14B</div><div class="d">waiting for the next moment</div></div></div>
-  <div class="eng" id="eng-risk"><div class="ic">🩹</div><div><div class="k">Modal</div><div class="n">Injury-risk model</div><div class="d">scores every player</div></div></div>
-  <div class="eng" id="eng-sandbox"><div class="ic">🎲</div><div><div class="k">Modal Sandboxes <span class="sqs" id="sqs"></span></div><div class="n">What-if simulator</div><div class="d">press "Simulate the subs"</div></div></div>
-  <div class="eng" id="eng-faces"><div class="ic">🎨</div><div><div class="k">Modal GPU</div><div class="n">Player portraits · SDXL-Turbo</div><div class="d" id="facesD">checking…</div></div></div>
-  <div class="eng" id="eng-clickhouse"><div class="ic">🗄️</div><div><div class="k">ClickHouse · <span class="rows" id="chRows">0</span> rows streamed</div><div class="n">Live match data</div><div class="d">waiting for kick-off</div></div></div>
+  <div class="eng" id="eng-llm"><div class="ic"><i class="fa-solid fa-brain" aria-hidden="true"></i></div><div><div class="k">Modal GPU</div><div class="n">AI analyst · Qwen 14B</div><div class="d">waiting for the next moment</div></div></div>
+  <div class="eng" id="eng-risk"><div class="ic"><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i></div><div><div class="k">Modal</div><div class="n">Injury-risk model</div><div class="d">scores every player</div></div></div>
+  <div class="eng" id="eng-sandbox"><div class="ic"><i class="fa-solid fa-dice" aria-hidden="true"></i></div><div><div class="k">Modal Sandboxes <span class="sqs" id="sqs"></span></div><div class="n">What-if simulator</div><div class="d">press "Simulate the subs"</div></div></div>
+  <div class="eng" id="eng-faces"><div class="ic"><i class="fa-solid fa-image-portrait" aria-hidden="true"></i></div><div><div class="k">Modal GPU</div><div class="n">Player portraits · SDXL-Turbo</div><div class="d" id="facesD">checking…</div></div></div>
+  <div class="eng" id="eng-clickhouse"><div class="ic"><i class="fa-solid fa-database" aria-hidden="true"></i></div><div><div class="k">ClickHouse · <span class="rows" id="chRows">0</span> rows streamed</div><div class="n">Live match data</div><div class="d">waiting for kick-off</div></div></div>
 </div>
 
 <div class="stage">
@@ -301,19 +317,19 @@
       <rect class="line" x="20" y="158" width="165" height="364"/><rect class="line" x="865" y="158" width="165" height="364"/>
       <rect class="line" x="20" y="250" width="55" height="180"/><rect class="line" x="975" y="250" width="55" height="180"/>
       <g id="zone" class="zone" opacity="0">
-        <rect x="350" y="120" width="345" height="440" fill="rgba(220,60,61,.16)" stroke="rgba(220,60,61,.85)" stroke-width="3" stroke-dasharray="12 8"/>
-        <text id="zoneLabel" x="522" y="106" text-anchor="middle" font-size="34" font-weight="700" fill="#ff6b6b" style="font-family:var(--cond);letter-spacing:.06em;paint-order:stroke;stroke:#070b12;stroke-width:6px">OUTNUMBERED 2 v 4</text>
+        <rect x="350" y="120" width="345" height="440" fill="color-mix(in srgb, var(--critical) 16%, transparent)" stroke="color-mix(in srgb, var(--critical) 85%, transparent)" stroke-width="3" stroke-dasharray="12 8"/>
+        <text id="zoneLabel" x="522" y="106" text-anchor="middle" font-size="34" font-weight="700" fill="var(--critical)" style="font-family:var(--cond);letter-spacing:.06em;paint-order:stroke;stroke:var(--ink);stroke-width:6px">OUTNUMBERED 2 v 4</text>
       </g>
       <g id="players"></g>
-      <g id="ball" class="ball" style="transform: translate(525px, 340px)"><circle r="9" fill="#fff" stroke="#070b12" stroke-width="2"/></g>
+      <g id="ball" class="ball" style="transform: translate(525px, 340px)"><circle r="9" fill="#fff" stroke="var(--ink)" stroke-width="2"/></g>
     </svg>
     <div class="banner" id="banner"><div class="a">Fulham outnumbered in midfield</div><div class="b"><span class="h" id="bnH">2</span><span style="font-size:18px;color:var(--text-2)">vs</span><span class="w" id="bnW">4</span></div></div>
     <div class="feedk" id="killfeed"></div>
     <div class="rain" id="rain"></div>
-    <div class="predbar" id="predbar"><div class="q"><span><span class="k">🔮 Predict</span><span id="pbQ"></span></span><span class="tm" id="pbT"></span></div><div class="sp"><div class="y" id="pbY">YES</div><div class="n" id="pbN">NO</div></div></div>
+    <div class="predbar" id="predbar"><div class="q"><span><span class="k"><i class="fa-solid fa-bullseye" aria-hidden="true"></i> Predict</span><span id="pbQ"></span></span><span class="tm" id="pbT"></span></div><div class="sp"><div class="y" id="pbY">YES</div><div class="n" id="pbN">NO</div></div></div>
     <div class="rxwin" id="rxwin"></div>
     <div class="stamp" id="stamp"><div class="e" id="stE"></div><div class="t" id="stT"></div><div class="row2" id="stR"></div></div>
-    <div class="vs on" id="vs"><div class="scan">📱 Scan to play · predict · react · make the call</div><div class="t h">Fulham</div><div class="x">VS</div><div class="t a">Thames<br>Athletic</div><div class="qrbox"><img id="qrBig" alt="QR code to join"><b>SCAN TO PLAY</b></div><div class="meta">Matchday · Craven Cottage · <span id="vsFans">0</span> fans in</div></div>
+    <div class="vs on" id="vs"><div class="scan"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> Scan to play · predict · react · make the call</div><div class="t h">Fulham</div><div class="x">VS</div><div class="t a">Thames<br>Athletic</div><div class="qrbox"><img id="qrBig" alt="QR code to join"><b>SCAN TO PLAY</b></div><div class="meta">Matchday · Craven Cottage · <span id="vsFans">0</span> fans in</div></div>
     <div class="overlay" id="overlay"><div class="big" id="ovBig"></div><div class="small" id="ovSmall"></div></div>
   </div>
   <div class="cards away" id="cardsAway"></div>
@@ -321,8 +337,8 @@
 
 <div class="lower frame" id="lower">
   <div class="tagm"><small>Moment machine</small><span id="mWhen" style="font-size:22px">Live</span></div>
-  <div class="head"><div class="hl" id="mHead">Press play. It reads the game as it happens.</div><div class="why" id="why" hidden></div></div>
-  <div class="chips"><div id="mChips" style="display:flex;gap:6px;flex-wrap:wrap"></div><button class="whybtn" id="whyBtn" hidden>Why ▸</button><span class="thinking" id="thinking"></span></div>
+  <div class="head"><div class="hl" id="mHead" aria-live="polite">Press play. It reads the game as it happens.</div><div class="why" id="why" hidden></div></div>
+  <div class="chips"><div id="mChips" style="display:flex;gap:6px;flex-wrap:wrap"></div><button class="whybtn" id="whyBtn" hidden aria-expanded="false">Why <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button><span class="thinking" id="thinking"></span></div>
 </div>
 
 <div class="rounds">
@@ -332,20 +348,20 @@
 
 <div class="crowd">
   <section class="frame">
-    <h2>📱 Join the crowd</h2>
+    <h2><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> Join the crowd</h2>
     <div class="join"><img id="qrSmall" alt="QR code to join"><div><div class="n" id="fansN">0</div><div class="l">fans playing</div><div class="u" id="joinUrl"></div></div></div>
     <div class="noise"><div class="l cond" style="font-size:13px;color:var(--text-2);letter-spacing:.12em;display:flex;justify-content:space-between"><span>Cottage noise</span><span id="noiseN">0 / 10s</span></div><div class="bars" id="noiseBars"><i></i><i></i><i></i><i></i><i></i></div></div>
-    <button class="go standbtn" id="standBtn">🏟 Fill the stand · 24,000 fans</button>
+    <button class="go standbtn" id="standBtn"><i class="fa-solid fa-people-group" aria-hidden="true"></i> Fill the stand · 24,000 fans</button>
     <div class="chsrc" id="crowdSrc"></div>
   </section>
   <section class="frame vote">
-    <h2>🔁 Make the call · Crowd vs Modal vs Manager</h2>
+    <h2><i class="fa-solid fa-right-left" aria-hidden="true"></i> Make the call · Crowd vs Modal vs Manager</h2>
     <div id="voteOut"><div class="sub" style="margin-top:6px">Opens when Fulham start to tire. Fans vote on their phones while Modal Sandboxes simulate every option.</div><button class="go" id="callBtn" style="margin-top:10px">Simulate the subs now</button></div>
   </section>
   <section class="frame">
-    <h2>🏆 Leaderboard</h2>
+    <h2><i class="fa-solid fa-trophy" aria-hidden="true"></i> Leaderboard</h2>
     <ol class="lb" id="lb"><li style="opacity:.5"><span class="r">–</span><span>Scan to get on here</span><span class="p"></span></li></ol>
-    <div class="rw"><div><b>☕</b><em>100</em>Half-time drink</div><div><b>👕</b><em>250</em>10% off shop</div><div><b>🎟️</b><em>500</em>£5 off ticket</div></div>
+    <div class="rw"><div><b><i class="fa-solid fa-mug-hot" aria-hidden="true"></i></b><em>100</em>Half-time drink</div><div><b><i class="fa-solid fa-shirt" aria-hidden="true"></i></b><em>250</em>10% off shop</div><div><b><i class="fa-solid fa-ticket" aria-hidden="true"></i></b><em>500</em>£5 off ticket</div></div>
   </section>
 </div>
 
@@ -361,7 +377,12 @@
 <script src="/vendor/qrcode.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
+const ic = (n, label, cls = '') => `<i class="fa-solid fa-${n} ${cls}"${label ? ` role="img" aria-label="${label}"` : ' aria-hidden="true"'}></i>`;
+const RX = { fire: ['fire', 'Fire'], clap: ['hands-clapping', 'Applause'], shock: ['face-surprise', 'Shocked'], laugh: ['face-laugh-squint', 'Laughing'], angry: ['face-angry', 'Angry'], sad: ['face-sad-tear', 'Gutted'] };
+const rxIcon = (k, cls = '') => (RX[k] ? ic(RX[k][0], RX[k][1], `rx rx-${k} ${cls}`) : '');
 if (location.pathname === '/screen' || new URLSearchParams(location.search).has('screen')) document.body.classList.add('screen');
+// on a phone, the main link opens the phone app (add ?full to see the big screen anyway)
+if (location.pathname === '/' && matchMedia('(max-width: 760px)').matches && !new URLSearchParams(location.search).has('full')) location.replace('/play');
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const last = (n) => (n || '').split(' ').slice(-1)[0];
 let state = { events: [], stats: null, clock: null, moments: [], rounds: null, seenCalls: new Set() };
@@ -369,7 +390,7 @@ const fatigueCol = (f) => (f === 'fresh' ? 'var(--good)' : f === 'tiring' ? 'var
 
 // ---------------- side player cards (Valorant-style team columns)
 const ORDER = { DM: 0, CM: 1, AM: 2, LB: 3, CB: 4, RB: 5, LW: 6, ST: 7, RW: 8 };
-const shirt = (team, no) => `<svg viewBox="0 0 36 36" width="34" height="34"><path d="M10 4 L15 2 Q18 6 21 2 L26 4 L34 11 L29 16 L27 14 L27 34 L9 34 L9 14 L7 16 L2 11 Z" fill="var(--${team})" stroke="#070b12" stroke-width="1.5"/><text x="18" y="25" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" style="font-family:var(--cond)">${no}</text></svg>`;
+const shirt = (team, no) => `<svg viewBox="0 0 36 36" width="34" height="34"><path d="M10 4 L15 2 Q18 6 21 2 L26 4 L34 11 L29 16 L27 14 L27 34 L9 34 L9 14 L7 16 L2 11 Z" fill="var(--${team})" stroke="var(--ink)" stroke-width="1.5"/><text x="18" y="25" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" style="font-family:var(--cond)">${no}</text></svg>`;
 const face = (team, p) => FACES ? `<img class="face ${team}" src="/faces/${p.id}.jpg" alt="" onerror="this.outerHTML=shirt('${team}', ${p.number})">` : shirt(team, p.number);
 let FACES = true;
 function renderCards() {
@@ -386,7 +407,7 @@ function renderCards() {
       const r = riskBy[p.name];
       const alarm = team === 'home' && (p.fatigue === 'exhausted' || r?.level === 'high');
       const bar = Array.from({ length: 10 }, (_, k) => `<i style="${k < segs ? `background:${fatigueCol(p.fatigue)}` : ''}"></i>`).join('');
-      return `<div class="card ${mids.has(p.name) ? 'mid' : ''} ${alarm ? 'alarm' : ''}">${face(team, p)}<div><div class="nm"><span>${esc(last(p.name))}${p.yellow_cards ? ' 🟨' : ''}${alarm ? ' <span style="color:#ff6b6b">⚠</span>' : ''}</span><small>${mids.has(p.name) ? '<span class="tagmid">MID</span> ' : ''}${Math.round(p.stamina)}%</small></div><div class="hpbar">${bar}</div></div></div>`;
+      return `<div class="card ${mids.has(p.name) ? 'mid' : ''} ${alarm ? 'alarm' : ''}">${face(team, p)}<div><div class="nm"><span>${esc(last(p.name))}${p.yellow_cards ? ' ' + ic('square', 'Booked', 'ycard') : ''}${alarm ? ' <span style="color:var(--critical)">' + ic('triangle-exclamation', 'At risk') + '</span>' : ''}</span><small>${mids.has(p.name) ? '<span class="tagmid">MID</span> ' : ''}${Math.round(p.stamina)}%</small></div><div class="hpbar">${bar}</div></div></div>`;
     }).join('');
   }
 }
@@ -424,7 +445,7 @@ function renderPitch() {
     if (!el) {
       el = document.createElementNS('http://www.w3.org/2000/svg', 'g');
       el.id = id; el.setAttribute('class', 'pl');
-      el.innerHTML = `<circle class="ring" r="21"/><circle class="body" r="16" fill="var(--${p.team})"/><text class="no" style="fill:${p.team === 'home' ? '#150e29' : '#fff'}">${p.number}</text><text class="nm" y="42"></text><text class="tag" y="-29" fill="#ff6b6b"></text>`;
+      el.innerHTML = `<circle class="ring" r="21"/><circle class="body" r="16" fill="var(--${p.team})"/><text class="no" style="fill:${p.team === 'home' ? 'var(--on-light)' : '#fff'}">${p.number}</text><text class="nm" y="42"></text><text class="tag" y="-29" fill="var(--critical)"></text>`;
       el.style.transform = `translate(${PX(p.x)}px, ${PY(p.y)}px)`;
       g.appendChild(el);
     }
@@ -435,7 +456,7 @@ function renderPitch() {
     const alarm = p.team === 'home' && (p.fatigue === 'exhausted' || r?.level === 'high');
     el.classList.toggle('alarm', alarm);
     el.querySelector('.nm').textContent = alarm ? last(p.name) : '';
-    el.querySelector('.tag').textContent = alarm ? `⚠ ${Math.round(p.stamina)}%` : '';
+    el.querySelector('.tag').textContent = alarm ? `! ${Math.round(p.stamina)}%` : '';
   }
   for (const el of [...g.children]) if (!seen.has(el.id)) el.remove();
   const ov = mid.overload;
@@ -465,13 +486,13 @@ const other = (t) => (t === 'home' ? 'away' : 'home');
 const nameSpan = (team, n) => `<span class="${team === 'home' ? 'h' : 'w'}">${esc(last(n))}</span>`;
 function killfeed(e) {
   let html = null, team = e.team;
-  if (e.type === 'turnover' && e.secondary_name) { team = other(e.team); html = `${nameSpan(team, e.secondary_name)}<span class="x">⚔ wins ball from</span>${nameSpan(e.team, e.player_name)}`; }
-  else if (e.type === 'goal') html = `${nameSpan(e.team, e.player_name)}<span class="x">⚽ goal</span>${e.secondary_name ? `<span class="x">assist</span>${nameSpan(e.team, e.secondary_name)}` : ''}`;
-  else if (e.type === 'tackle' && e.player_name) html = `${nameSpan(e.team, e.player_name)}<span class="x">🛡 wins it back</span>`;
-  else if (e.type === 'yellow_card') html = `${nameSpan(e.team, e.player_name)}<span class="x">🟨 booked</span>`;
-  else if (e.type === 'substitution') html = `${nameSpan(e.team, e.player_name)}<span class="x">⇄ on for</span>${nameSpan(e.team, e.secondary_name)}`;
-  else if (e.type === 'foul' && e.secondary_name) html = `${nameSpan(e.team, e.player_name)}<span class="x">✖ fouls</span>${nameSpan(other(e.team), e.secondary_name)}`;
-  else if (e.type === 'tactic') html = `<span class="x">🧠</span>${nameSpan(e.team, e.team === 'home' ? 'Fulham' : 'Thames')}<span class="x">switch to ${esc(e.formation)}</span>`;
+  if (e.type === 'turnover' && e.secondary_name) { team = other(e.team); html = `${nameSpan(team, e.secondary_name)}<span class="x">${ic('shield-halved')} wins ball from</span>${nameSpan(e.team, e.player_name)}`; }
+  else if (e.type === 'goal') html = `${nameSpan(e.team, e.player_name)}<span class="x">${ic('futbol')} goal</span>${e.secondary_name ? `<span class="x">assist</span>${nameSpan(e.team, e.secondary_name)}` : ''}`;
+  else if (e.type === 'tackle' && e.player_name) html = `${nameSpan(e.team, e.player_name)}<span class="x">${ic('shield')} wins it back</span>`;
+  else if (e.type === 'yellow_card') html = `${nameSpan(e.team, e.player_name)}<span class="x">${ic('square', '', 'ycard')} booked</span>`;
+  else if (e.type === 'substitution') html = `${nameSpan(e.team, e.player_name)}<span class="x">${ic('right-left')} on for</span>${nameSpan(e.team, e.secondary_name)}`;
+  else if (e.type === 'foul' && e.secondary_name) html = `${nameSpan(e.team, e.player_name)}<span class="x">${ic('xmark')} fouls</span>${nameSpan(other(e.team), e.secondary_name)}`;
+  else if (e.type === 'tactic') html = `<span class="x">${ic('chess-knight')}</span>${nameSpan(e.team, e.team === 'home' ? 'Fulham' : 'Thames')}<span class="x">switch to ${esc(e.formation)}</span>`;
   if (!html) return;
   const el = document.createElement('div');
   el.className = `kf ${team}`; el.innerHTML = html;
@@ -486,7 +507,7 @@ function overlay(big, small, color, ms = 3500) {
 }
 function onLiveEvent(e) {
   ballForEvent(e); killfeed(e);
-  if (e.type === 'goal') overlay('Goal', `${last(e.player_name)} · ${e.score.home} – ${e.score.away}`, e.team === 'home' ? '#ffffff' : '#ff9a64');
+  if (e.type === 'goal') overlay('Goal', `${last(e.player_name)} · ${e.score.home} – ${e.score.away}`, e.team === 'home' ? '#ffffff' : 'var(--away)');
   else if (e.type === 'half_time' || e.type === 'full_time') overlay(e.type === 'half_time' ? 'Half-time' : 'Full-time', `Fulham ${state.clock?.score.home ?? ''} – ${state.clock?.score.away ?? ''} Thames`, '#fff');
 }
 
@@ -503,17 +524,17 @@ function renderMoment() {
   const tired = s ? s.home.filter((p) => p.status === 'on_pitch' && p.position !== 'GK').sort((a, b) => a.stamina - b.stamina)[0] : null;
   const risk = (mo.risk || []).find((r) => r.team === 'Fulham');
   const chips = [];
-  if (tired) chips.push(['🔋', last(tired.name), `${Math.round(tired.stamina)}%`, tired.fatigue === 'exhausted']);
-  if (risk) chips.push(['🩹', `${last(risk.player)} injury risk`, risk.level, risk.level === 'high']);
-  if (mid) chips.push(['⚔', 'Midfield', `${mid.home.count} v ${mid.away.count}`, mid.overload === 'away']);
-  $('mChips').innerHTML = chips.map(([i, k, v, bad]) => `<div class="chip ${bad ? 'bad' : ''}"><span>${i}</span><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></div>`).join('');
+  if (tired) chips.push(['battery-quarter', last(tired.name), `${Math.round(tired.stamina)}%`, tired.fatigue === 'exhausted']);
+  if (risk) chips.push(['heart-pulse', `${last(risk.player)} injury risk`, risk.level, risk.level === 'high']);
+  if (mid) chips.push(['people-arrows', 'Midfield', `${mid.home.count} v ${mid.away.count}`, mid.overload === 'away']);
+  $('mChips').innerHTML = chips.map(([i, k, v, bad]) => `<div class="chip ${bad ? 'bad' : ''}"><span>${ic(i)}</span><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></div>`).join('');
   $('why').innerHTML = [['Fatigue', c.fatigue], ['Injury risk', c.injury_risk], ['Tactics', c.tactics], ['Next', c.watch_for]].filter(([, v]) => v).map(([k, v]) => `<p><b>${k}:</b> ${esc(v)}</p>`).join('');
   $('whyBtn').hidden = false;
   const src = mo.sources || {};
   $('mSrc').textContent = [src.llm === 'modal' ? 'Qwen2.5-14B on a Modal GPU' : 'LLM offline', src.risk_model === 'modal' ? 'risk model on Modal' : 'local risk model', src.clickhouse ? `ClickHouse ${src.clickhouse.ms} ms` : null].filter(Boolean).join(' · ');
   if (src.clickhouse?.sql) $('sql').textContent = `-- ${src.clickhouse.rows_read} rows read, ${src.clickhouse.server_ms} ms on the server\n${src.clickhouse.sql}`;
 }
-$('whyBtn').onclick = () => { $('why').hidden = !$('why').hidden; $('whyBtn').textContent = $('why').hidden ? 'Why ▸' : 'Hide ▴'; };
+$('whyBtn').onclick = () => { $('why').hidden = !$('why').hidden; $('whyBtn').innerHTML = $('why').hidden ? `Why ${ic('chevron-right')}` : `Hide ${ic('chevron-up')}`; $('whyBtn').setAttribute('aria-expanded', String(!$('why').hidden)); };
 
 // ---------------- rounds strip (ClickHouse materialized views)
 const ROUND_LABELS = ['0-5', '5-10', '10-15', '15-20', '20-25', '25-30', '30-35', '35-40', '40-45+', '45-50', '50-55', '55-60', '60-65', '65-70', '70-75', '75-80', '80-85', '85-90+'];
@@ -524,7 +545,7 @@ function renderRounds() {
   $('strip').innerHTML = ROUND_LABELS.map((lbl, k) => {
     const r = byR[k];
     if (!r) return `<div class="rnd empty"><div class="ic"></div>${lbl}</div>`;
-    const icons = r.goals.map((g) => (g.team === 'home' ? '⚽' : '<span style="filter:sepia(1) saturate(4) hue-rotate(-20deg)">⚽</span>')).join('') + (r.warning ? '<span style="color:var(--warning)">▲</span>' : '');
+    const icons = r.goals.map((g) => (g.team === 'home' ? ic('futbol', 'Fulham goal') : '<span style="color:var(--away)">' + ic('futbol', 'Thames goal') + '</span>')).join('') + (r.warning ? '<span style="color:var(--warning)">' + ic('triangle-exclamation', 'Warning given') + '</span>' : '');
     const tip = `${lbl}': ${r.winner === 'home' ? 'Fulham' : 'Thames'} round · Fulham possession ${r.fulham_possession}% · midfield duels ${r.fulham_duels_won}-${r.thames_duels_won}`;
     return `<div class="rnd ${r.winner}" data-t="${r.start_t}" title="${esc(tip)}">${calls[k] ? '<span class="ci">CALLED IT</span>' : ''}<div class="ic">${icons}</div>${lbl}</div>`;
   }).join('');
@@ -533,7 +554,7 @@ function renderRounds() {
   for (const c of d?.called_it || []) {
     if (state.seenCalls.has(c.goal_minute)) continue;
     state.seenCalls.add(c.goal_minute);
-    if (state.clock?.running) setTimeout(() => overlay('✓ Called it', `warned at ${c.warned_at}: ${last(c.flagged)} was the weak spot`, '#3ddc5a', 5000), 3600);
+    if (state.clock?.running) setTimeout(() => overlay('Called it', `warned at ${c.warned_at}: ${last(c.flagged)} was the weak spot`, 'var(--good)', 5000), 3600);
   }
 }
 
@@ -559,7 +580,7 @@ function renderClock(c) {
   $('sHome').textContent = c.score.home; $('sAway').textContent = c.score.away;
   $('clock').textContent = c.status === 'full_time' ? 'FT' : c.clock;
   $('half').textContent = { pre_match: 'PRE', first_half: '1ST HALF', second_half: '2ND HALF', full_time: 'FINAL' }[c.status] || '';
-  $('play').textContent = c.running ? '⏸ Pause' : '▶ Play';
+  $('play').innerHTML = c.running ? `${ic('pause')} Pause` : `${ic('play')} Play`;
   $('vs').classList.toggle('on', c.t === 0 && !c.running);
   if (!seeking) $('seek').value = c.t;
   $('seek').max = c.total; $('speed').value = String(c.speed);
@@ -638,27 +659,28 @@ const RAIN_MAX = 40;
 function rain(emoji) {
   if ($('rain').childElementCount > RAIN_MAX) return;
   const el = document.createElement('span');
-  el.textContent = emoji; el.style.left = (4 + Math.random() * 92) + '%'; el.style.animationDuration = (2 + Math.random() * 1.4) + 's'; el.style.fontSize = (26 + Math.random() * 22) + 'px';
+  if (!RX[emoji]) return;
+  el.innerHTML = rxIcon(emoji); el.style.left = (4 + Math.random() * 92) + '%'; el.style.animationDuration = (2 + Math.random() * 1.4) + 's'; el.style.fontSize = (26 + Math.random() * 22) + 'px';
   $('rain').appendChild(el); setTimeout(() => el.remove(), 3500);
 }
 es.addEventListener('react', (m) => rain(JSON.parse(m.data).emoji));
-es.addEventListener('reaction-open', (m) => { const d = JSON.parse(m.data); $('rxwin').textContent = `📱 React now · ${d.label}`; $('rxwin').classList.add('on'); });
+es.addEventListener('reaction-open', (m) => { const d = JSON.parse(m.data); $('rxwin').innerHTML = `${ic('mobile-screen')} React now · ${esc(d.label)}`; $('rxwin').classList.add('on'); });
 es.addEventListener('reaction-result', (m) => {
   const d = JSON.parse(m.data);
   $('rxwin').classList.remove('on');
   if (!d.emoji || !d.total) return;
-  $('stE').textContent = d.emoji;
+  $('stE').innerHTML = rxIcon(d.emoji);
   $('stT').innerHTML = `${esc(d.label)} · <b>${d.pct}%</b> of ${d.total.toLocaleString('en-GB')} fans`;
-  $('stR').innerHTML = Object.entries(d.counts).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([e, n]) => `<span>${e} ${Math.round((100 * n) / d.total)}%</span>`).join('') + (d.source === 'clickhouse' ? `<span style="color:var(--text-2);font-size:13px;align-self:center">ClickHouse · ${d.ms} ms</span>` : '');
+  $('stR').innerHTML = Object.entries(d.counts).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([e, n]) => `<span>${rxIcon(e)} ${Math.round((100 * n) / d.total)}%</span>`).join('') + (d.source === 'clickhouse' ? `<span style="color:var(--text-2);font-size:13px;align-self:center">ClickHouse · ${d.ms} ms</span>` : '');
   const st = $('stamp'); st.classList.remove('on'); void st.offsetWidth; st.classList.add('on');
 });
 es.addEventListener('prediction-resolved', (m) => {
   const d = JSON.parse(m.data);
-  overlay(d.outcome === 'yes' ? 'Called it' : 'Held on', `${(d.winners || 0).toLocaleString('en-GB')} fans predicted it · +100 each`, '#e9c46a', 4500);
+  overlay(d.outcome === 'yes' ? 'Called it' : 'Held on', `${(d.winners || 0).toLocaleString('en-GB')} fans predicted it · +100 each`, 'var(--accent)', 4500);
 });
 es.addEventListener('poll-resolved', (m) => {
   const d = JSON.parse(m.data);
-  overlay('Manager decides', `${d.manager} · ${(d.winners || 0).toLocaleString('en-GB')} fans called it · +150`, '#e9c46a', 5000);
+  overlay('Manager decides', `${d.manager} · ${(d.winners || 0).toLocaleString('en-GB')} fans called it · +150`, 'var(--accent)', 5000);
 });
 es.addEventListener('whatif', (m) => { state.machine = JSON.parse(m.data); });
 
@@ -668,8 +690,8 @@ es.addEventListener('crowd', (m) => {
   $('fansN').textContent = c.fans.toLocaleString('en-GB'); $('vsFans').textContent = c.fans.toLocaleString('en-GB');
   $('noiseN').textContent = `${c.noise.toLocaleString('en-GB')} taps / 10s`;
   [...$('noiseBars').children].forEach((b, k) => b.classList.toggle('on', k < c.level));
-  if (c.level >= 3) for (let k = 0; k < c.level * 2; k++) setTimeout(() => rain(['🔥', '👏', '😱', '😂', '😤', '😢'][Math.floor(Math.random() * 6)]), k * 120);
-  $('standBtn').disabled = c.stand_filled; if (c.stand_filled) $('standBtn').textContent = '🏟 Stand is full';
+  if (c.level >= 3) for (let k = 0; k < c.level * 2; k++) setTimeout(() => rain(Object.keys(RX)[Math.floor(Math.random() * 6)]), k * 120);
+  $('standBtn').disabled = c.stand_filled; if (c.stand_filled) $('standBtn').innerHTML = `${ic('people-group')} Stand is full`;
   $('crowdSrc').textContent = c.source === 'clickhouse' ? `every tap is a row in ClickHouse · live tallies in ${c.ms} ms` : 'ClickHouse off · counting in memory';
   // leaderboard
   $('lb').innerHTML = c.leaderboard.length ? c.leaderboard.map((r, k) => `<li><span class="r">${k + 1}</span><span>${esc(r.fan)}</span><span class="p">${r.points}</span></li>`).join('') : '<li style="opacity:.5"><span class="r">–</span><span>Scan to get on here</span><span class="p"></span></li>';
@@ -693,19 +715,19 @@ function renderVote(po) {
   const withM = po.options.filter((o) => o.machine != null);
   const machineTop = withM.length ? [...withM].sort((a, b) => b.machine - a.machine)[0].key : null;
   const managerKey = po.status === 'resolved' ? po.winner : null;
-  const html = `<div class="sub" style="margin:4px 0 0;display:flex;justify-content:space-between"><span>📱 Crowd vote · 🎲 ${po.machine_source === 'modal-sandboxes' ? `${po.options.length} Modal Sandboxes × 20,000 sims` : 'simulator'} · chance Fulham don't lose</span><span class="cond" style="color:var(--cream)">${po.status === 'open' ? `${po.closes_in}s left` : po.status === 'locked' ? 'Votes locked' : ''}</span></div>
+  const html = `<div class="sub" style="margin:4px 0 0;display:flex;justify-content:space-between"><span>${ic('mobile-screen')} Crowd vote · ${ic('dice')} ${po.machine_source === 'modal-sandboxes' ? `${po.options.length} Modal Sandboxes × 20,000 sims` : 'simulator'} · chance Fulham don't lose</span><span class="cond" style="color:var(--cream)">${po.status === 'open' ? `${po.closes_in}s left` : po.status === 'locked' ? 'Votes locked' : ''}</span></div>
     <div class="picks">${po.options.map((o) => {
       const pct = total ? Math.round((100 * o.votes) / total) : 0;
       return `<div class="pick ${o.key === crowdTop ? 'crowdpick' : ''} ${o.key === machineTop ? 'machinepick' : ''} ${managerKey && o.key === managerKey ? 'manager' : ''}">${o.on_id ? `<img src="/faces/${esc(o.on_id)}.jpg" alt="" onerror="this.style.visibility='hidden'">` : '<div class="ph">No change</div>'}<div class="lbl">${esc(o.on ? last(o.on) : 'Stay')}</div><div class="off">${o.off ? `for ${esc(last(o.off))}` : 'keep the XI'}</div>
         <div class="two"><div class="c"><span>${pct}%</span><small>Crowd</small></div><div class="mch"><span>${o.machine == null ? '…' : o.machine + '%'}</span><small>Modal</small></div></div><div class="crowdbar"><div style="width:${pct}%"></div></div></div>`;
     }).join('')}</div>
-    <div class="verdict">${po.status === 'resolved' ? (po.winner ? `Manager: ${esc(po.manager)} · crowd ${po.winner === crowdTop ? 'agreed ✓' : 'disagreed ✗'} · Modal ${po.winner === machineTop ? 'agreed ✓' : 'disagreed ✗'}` : `Manager: ${esc(po.manager)}`) : `${total.toLocaleString('en-GB')} votes · vote on your phone`}</div>`;
+    <div class="verdict">${po.status === 'resolved' ? (po.winner ? `Manager: ${esc(po.manager)} · crowd ${po.winner === crowdTop ? `agreed ${ic('check')}` : `disagreed ${ic('xmark')}`} · Modal ${po.winner === machineTop ? `agreed ${ic('check')}` : `disagreed ${ic('xmark')}`}` : `Manager: ${esc(po.manager)}`) : `${total.toLocaleString('en-GB')} votes · vote on your phone`}</div>`;
   if ($('voteOut').dataset.html !== html) { $('voteOut').innerHTML = html; $('voteOut').dataset.html = html; }
 }
 $('standBtn').onclick = async () => {
-  $('standBtn').disabled = true; $('standBtn').textContent = '🏟 Filling…';
-  try { const d = await (await fetch('/api/stand', { method: 'POST' })).json(); if (d.error) throw new Error(d.error); overlay('Stand full', `${d.fans.toLocaleString('en-GB')} fans · ${d.rows.toLocaleString('en-GB')} rows into ClickHouse · ${(d.ms / 1000).toFixed(1)} s`, '#e9c46a', 4500); }
-  catch (e) { $('standBtn').disabled = false; $('standBtn').textContent = '🏟 Fill the stand · ' + e.message; }
+  $('standBtn').disabled = true; $('standBtn').innerHTML = `${ic('people-group')} Filling…`;
+  try { const d = await (await fetch('/api/stand', { method: 'POST' })).json(); if (d.error) throw new Error(d.error); overlay('Stand full', `${d.fans.toLocaleString('en-GB')} fans · ${d.rows.toLocaleString('en-GB')} rows into ClickHouse · ${(d.ms / 1000).toFixed(1)} s`, 'var(--accent)', 4500); }
+  catch (e) { $('standBtn').disabled = false; $('standBtn').textContent = 'Fill the stand · ' + e.message; }
 };
 </script>
 </body>

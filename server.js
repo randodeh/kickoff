@@ -43,6 +43,44 @@ async function maybeOpenPoll() {
   } catch (e) { console.error('[poll]', e.message); }
   finally { pollBusy = false; }
 }
+// the brief, in one glance: fatigue, injury risk and tactics from the latest Modal moment
+function insight() {
+  const mo = momentLog.at(-1);
+  const tired = m.getPlayerStats(replay.t, { team: 'home' }).players.filter((p) => p.status === 'on_pitch' && p.position !== 'GK').sort((a, b) => a.stamina - b.stamina)[0];
+  const risk = (mo?.risk || []).find((r) => r.team === 'Fulham');
+  const mid = m.getMidfield(replay.t);
+  return {
+    clock: mo?.clock || null, headline: mo?.card?.headline || null, alert: mo?.card?.alert || 'none',
+    why: mo ? { fatigue: mo.card.fatigue, injury_risk: mo.card.injury_risk, tactics: mo.card.tactics, next: mo.card.watch_for } : null,
+    tired: tired ? { name: tired.name, id: tired.id, stamina: Math.round(tired.stamina), fatigue: tired.fatigue } : null,
+    risk: risk ? { name: risk.player, level: risk.level, score: risk.risk } : null,
+    midfield: { home: mid.home.count, away: mid.away.count, overload: mid.overload },
+    on_modal: mo ? mo.sources?.llm === 'modal' : null,
+  };
+}
+// every player: energy, injury risk (from the latest Modal risk run) and match stats
+function playersPayload() {
+  const mo = momentLog.at(-1);
+  const riskBy = Object.fromEntries((mo?.risk || []).map((r) => [r.player, r]));
+  const upto = Math.min(m.data.minutes.length, Math.max(1, Math.floor(replay.t / 60)));
+  const players = ['home', 'away'].flatMap((team) => m.getPlayerStats(replay.t, { team }).players.map((p) => {
+    const r = riskBy[p.name];
+    const energy = [];
+    for (let i = 0; i < upto; i += 3) { const v = m.data.minutes[i].players[p.id]?.stamina; if (v != null) energy.push(Math.round(v)); }
+    return {
+      id: p.id, name: p.name, number: p.number, team, position: p.position, profile: p.profile, status: p.status,
+      stamina: Math.round(p.stamina), fatigue: p.fatigue, yellow: p.yellow_cards, distance_km: p.distance_km, sprints: p.sprints,
+      passes: p.passes, pass_pct: p.pass_accuracy_pct, duels_won: p.duels_won, duels_lost: p.duels_lost, tackles: p.tackles,
+      risk: r ? { score: r.risk, level: r.level, reasons: r.reasons } : null, energy,
+    };
+  }));
+  return { clock: m.clockAt(replay.t), risk_clock: mo?.clock || null, risk_source: mo?.sources?.risk_model || null, players };
+}
+const FEED_TYPES = new Set(['goal', 'substitution', 'yellow_card', 'tactic', 'half_time', 'full_time', 'kick_off']);
+function feedPayload() {
+  return m.eventsUntil(replay.t).filter((e) => FEED_TYPES.has(e.type) || (e.type === 'turnover' && e.team === 'home' && e.secondary))
+    .slice(-8).reverse().map((e) => ({ t: e.t, display: e.display, type: e.type, team: e.team, player: e.player_name, other: e.secondary_name, text: e.text, score: e.score }));
+}
 let crowdBusy = false, lastCrowd = null, lastCrowdAt = 0, phonesAt = 0;
 async function refreshCrowd() {
   if (crowdBusy) return;
@@ -53,6 +91,7 @@ async function refreshCrowd() {
     lastCrowd = {
       ...(await fans.crowd()), clock: m.clockAt(replay.t), score: m.scoreAt(replay.t), status: m.statusAt(replay.t),
       alert: mo && ['warning', 'danger'].includes(mo.card?.alert) ? { t: mo.t, clock: mo.clock, level: mo.card.alert, headline: mo.card.headline } : null,
+      insight: insight(), feed: feedPayload(),
       goal: goal ? { t: goal.t, team: goal.team, display: goal.display, player: goal.player_name } : null,
     };
     lastCrowdAt = Date.now();
@@ -160,7 +199,7 @@ setInterval(() => {
 setInterval(() => { for (const c of clients) c.write(': ping\n\n'); }, 15000);
 
 // ---------- http ----------
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf' };
 function json(res, code, obj) { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); }
 function readBody(req) {
   return new Promise((resolve) => {
@@ -220,6 +259,7 @@ const server = http.createServer(async (req, res) => {
   if (p === '/api/fan/predict' && req.method === 'POST') { const b = await readBody(req); return json(res, 200, fans.predict(b.fan, b.id, b.choice, replay.t)); }
   if (p === '/api/fan/vote' && req.method === 'POST') { const b = await readBody(req); return json(res, 200, fans.vote(b.fan, b.id, b.key, replay.t)); }
   if (p === '/api/fan/me') return json(res, 200, fans.me(url.searchParams.get('fan')) || { error: 'unknown fan' });
+  if (p === '/api/players') return json(res, 200, playersPayload());
   if (p === '/api/crowd') { // phones poll this; served from the 1-second snapshot
     phonesAt = Date.now();
     if (!lastCrowd || Date.now() - lastCrowdAt > 3000) await refreshCrowd();

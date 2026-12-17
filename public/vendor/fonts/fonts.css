@@ -1,0 +1,5 @@
+/* Source Sans 3 by Adobe, SIL Open Font License 1.1 (latin subset, variable weight 400-700) */
+@font-face { font-family: "Source Sans 3"; font-style: normal; font-weight: 400 700; font-display: swap; src: url(/vendor/fonts/SourceSans3.woff2) format("woff2"); }
+@font-face { font-family: "Source Sans 3"; font-style: italic; font-weight: 400; font-display: swap; src: url(/vendor/fonts/SourceSans3-Italic.woff2) format("woff2"); }
+/* Lilita One by Juan Montoreano, SIL Open Font License 1.1: display font (heavy by design, so no faux-bold) */
+@font-face { font-family: "Lilita One"; font-style: normal; font-weight: 400 900; font-display: swap; src: url(/vendor/fonts/LilitaOne.woff2) format("woff2"); }
